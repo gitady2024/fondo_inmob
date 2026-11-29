@@ -2,7 +2,7 @@ module.exports = {
   apps: [
     {
       name: 'inverfondo-api',
-      script: 'server/index.js',
+      script: 'server/index.cjs',
       instances: 1,
       autorestart: true,
       watch: false,

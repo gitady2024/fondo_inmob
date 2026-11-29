@@ -18,7 +18,7 @@ fi
 
 # 3. Iniciar o reiniciar el servidor backend de base de datos
 echo "🔄 Reiniciando el servidor de Base de Datos Central..."
-pm2 startOrRestart ecosystem.config.cjs || pm2 start server/index.js --name "inverfondo-api"
+pm2 startOrRestart ecosystem.config.cjs || pm2 start server/index.cjs --name "inverfondo-api"
 pm2 save
 
 echo "✅ Base de datos central y API en ejecución en puerto 3001."
