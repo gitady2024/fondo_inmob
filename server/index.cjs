@@ -78,25 +78,41 @@ const INITIAL_DATABASE = {
     {
       id: 'fondo-la-lucia-36',
       nombre: 'Family Homes La Lucia (36 meses)',
-      descripcion: 'Edificio residencial multifamiliar al costo estricto con fideicomiso fiduciario.',
-      estadoPlan: 'perfeccionado',
+      descripcion: 'Plan fiduciario activo con suscripciones completas y avance de cuotas en marcha.',
+      estadoPlan: 'activo',
       params: {
-        costoDepto: 65000,
+        costoDepto: 75000,
         cantidadDeptos: 10,
-        duracionMeses: 36,
         cantidadCuotas: 36,
-        cuotaPosesion: 18,
-        fechaInicio: '2027-01-01',
-        modalidadAnticipo: 'reducir_cuota',
-        formaPagoGastos: 'final'
+        valorCuotaBase: 2083,
+        fechaInicio: '2027-01',
+        modalidadAnticipo: 'reducir_cuota'
       },
       gastos: {
-        comisionGestionPct: 7,
-        comisionEscribaniaPct: 3,
-        otrosGastosMonto: 500
+        formaPagoGastos: 'final',
+        comisionGestion: 7,
+        comisionEscribania: 3,
+        otrosGastos: 500
       },
+      anticipos: [7500, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      adjudicacionFijada: { 1: 12, 2: 15, 3: 18, 4: 21, 5: 24, 6: 27, 7: 30, 8: 33, 9: 36 },
+      cesion: {
+        activo: false,
+        socioCedente: 3,
+        cuotaSalida: 15,
+        primaCesion: 10,
+        mecanismoSalida: 'tercero'
+      },
+      adelanto: {
+        activo: true,
+        socioAdelanta: 1,
+        monto: 10000,
+        cuota: 10,
+        estrategia: 'reducir_cuota'
+      },
+      ajustes: [],
       createdAt: '2026-01-01T00:00:00.000Z',
-      updatedAt: '2026-01-01T00:00:00.000Z'
+      updated_at: '2026-01-01T00:00:00.000Z'
     }
   ],
   mensajes: [],

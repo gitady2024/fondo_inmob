@@ -361,7 +361,34 @@ export const getAllFondos = async (): Promise<FondoGuardado[]> => {
   try {
     const centralFondos = await apiGetFondos();
     if (centralFondos && centralFondos.length > 0) {
-      const soloObrasCentral = centralFondos.filter((f) => !esSimulacion(f));
+      const base = PLANTILLAS_PREDEFINIDAS[0];
+      const soloObrasCentral: FondoGuardado[] = centralFondos
+        .filter((f) => !esSimulacion(f))
+        .map((f) => ({
+          ...base,
+          ...f,
+          updated_at: f.updated_at || (f as any).updatedAt || new Date().toISOString(),
+          estadoPlan: (f.estadoPlan === 'simulacion' ? 'activo' : f.estadoPlan) || 'activo',
+          params: {
+            ...base.params,
+            ...(f.params || {}),
+            fechaInicio: (f.params?.fechaInicio || base.params.fechaInicio).slice(0, 7),
+            valorCuotaBase: f.params?.valorCuotaBase ?? Math.round((f.params?.costoDepto || base.params.costoDepto) / (f.params?.cantidadCuotas || base.params.cantidadCuotas))
+          },
+          gastos: {
+            formaPagoGastos: f.gastos?.formaPagoGastos || base.gastos.formaPagoGastos,
+            comisionGestion: f.gastos?.comisionGestion ?? (f.gastos as any)?.comisionGestionPct ?? base.gastos.comisionGestion,
+            comisionEscribania: f.gastos?.comisionEscribania ?? (f.gastos as any)?.comisionEscribaniaPct ?? base.gastos.comisionEscribania,
+            otrosGastos: f.gastos?.otrosGastos ?? (f.gastos as any)?.otrosGastosMonto ?? base.gastos.otrosGastos
+          },
+          anticipos: Array.isArray(f.anticipos) && f.anticipos.length > 0 ? f.anticipos : [...base.anticipos],
+          adjudicacionFijada: f.adjudicacionFijada || { ...base.adjudicacionFijada },
+          cesion: { ...base.cesion, ...(f.cesion || {}) },
+          adelanto: { ...base.adelanto, ...(f.adelanto || {}) },
+          ajustes: Array.isArray(f.ajustes) ? f.ajustes : [],
+          datosTecnicos: f.datosTecnicos || base.datosTecnicos,
+          fotos: Array.isArray(f.fotos) && f.fotos.length > 0 ? f.fotos : FOTOS_OBRA_PREDETERMINADAS
+        }));
       if (soloObrasCentral.length > 0) {
         try {
           localStorage.setItem(LOCAL_STORAGE_FONDOS_KEY, JSON.stringify(soloObrasCentral));
@@ -655,13 +682,6 @@ export const crearSimulacionDesdeCero = async (
     list = [nuevaSimulacion, ...list.filter((f) => f.id !== id && !esSimulacion(f))];
     localStorage.setItem(LOCAL_STORAGE_FONDOS_KEY, JSON.stringify(list));
     setStoredCurrentFondoId(id);
-
-    // Sincronizar en segundo plano con el Servidor Central AWS Lightsail si es una obra permanente
-    if (!esSimulacion(nuevoFondo)) {
-      try {
-        apiSaveFondo(nuevoFondo).catch(() => {});
-      } catch {}
-    }
   } catch (e) {
     console.warn('Error al guardar simulación en LocalStorage:', e);
   }
