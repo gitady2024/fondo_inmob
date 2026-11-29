@@ -5,6 +5,7 @@ import {
 } from '../types/preinscripcion';
 import { enviarMensaje } from './mensajeService';
 import type { UserProfile } from '../types/auth';
+import { apiSavePreinscripcion } from './apiClient';
 
 const LOCAL_STORAGE_PREINSCRIPCIONES_KEY = 'fondo_inmobil_preinscripciones_leads';
 
@@ -78,6 +79,11 @@ export const guardarPreinscripcion = async (
       const lista: DatosPreinscripcion[] = raw ? JSON.parse(raw) : [];
       lista.unshift(registroCompleto);
       window.localStorage.setItem(LOCAL_STORAGE_PREINSCRIPCIONES_KEY, JSON.stringify(lista));
+
+      // Sincronizar en base de datos central en segundo plano
+      try {
+        apiSavePreinscripcion(registroCompleto as any).catch(() => {});
+      } catch {}
     } catch (err) {
       console.warn('Error al guardar preinscripción en localStorage:', err);
     }

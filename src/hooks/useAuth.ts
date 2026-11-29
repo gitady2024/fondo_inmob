@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { UserProfile, UserRole } from '../types/auth';
+import { apiLogin, apiRegister, apiGetCurrentUser, setToken } from '../services/apiClient';
 
 export interface UseAuthReturn {
   user: User | null;
@@ -192,6 +193,34 @@ export const useAuth = (): UseAuthReturn => {
     setError(null);
     const normEmail = email.trim().toLowerCase();
 
+    // 0. Intento con Servidor Central AWS Lightsail (Base de Datos Central)
+    try {
+      const apiRes = await apiLogin(normEmail, password);
+      if (apiRes.success && apiRes.user) {
+        const u = apiRes.user;
+        const esSocioAprobado = u.role === 'socio' && Boolean(u.socioId) && u.estadoSocio === 'aprobado';
+        const profile: UserProfile = {
+          id: u.id,
+          role: u.role,
+          nombre: u.nombre,
+          email: u.email,
+          socioId: esSocioAprobado ? u.socioId : undefined,
+          isGuest: u.role === 'socio' ? !esSocioAprobado : false,
+          estadoSocio: u.role === 'socio' ? (esSocioAprobado ? 'aprobado' : (u.estadoSocio || 'prospecto')) : undefined,
+          especialidad: u.especialidad
+        };
+
+        setUserProfile(profile);
+        setRole(profile.role);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(STORAGE_ACTIVE_USER_KEY, JSON.stringify(profile));
+        }
+        return { success: true };
+      }
+    } catch {
+      // Fallback transparente a autenticación local
+    }
+
     // 1. Intento con Supabase
     try {
       const { data: supaData, error: signInError } = await supabase.auth.signInWithPassword({
@@ -297,6 +326,17 @@ export const useAuth = (): UseAuthReturn => {
       especialidad: especialidad || (roleParam === 'tecnico' ? 'Dirección de Obra y Certificaciones' : undefined)
     };
 
+    // 0. Registrar en Servidor Central AWS Lightsail en segundo plano
+    try {
+      apiRegister({
+        nombre: newProfile.nombre,
+        email: normEmail,
+        password
+      }).catch((err) => console.warn('Sync de registro central en fondo:', err));
+    } catch {
+      // Continuar con guardado local
+    }
+
     // 1. Guardar de inmediato en almacenamiento local para no depender de rate limits de emails
     saveStoredAccount({
       id: newProfile.id,
@@ -338,6 +378,7 @@ export const useAuth = (): UseAuthReturn => {
   };
 
   const signOut = async () => {
+    setToken(null);
     try {
       await supabase.auth.signOut();
     } catch (err) {

@@ -1,4 +1,5 @@
 import type { UserProfile, UserRole } from '../types/auth';
+import { apiGetUsers, apiUpdateUser, apiDeleteUser } from './apiClient';
 
 export interface UsuarioCuenta {
   id: string;
@@ -248,6 +249,12 @@ export const guardarUsuario = (
         } catch {}
       }
     }
+
+    // Sincronizar en segundo plano con el servidor central de AWS si está disponible
+    try {
+      apiUpdateUser(usuarioGuardado.id, usuarioGuardado).catch(() => {});
+    } catch {}
+
     return { success: true, usuario: usuarioGuardado };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Error al persistir usuario en el sistema.' };
@@ -284,6 +291,12 @@ export const eliminarUsuario = (idOrEmail: string): { success: boolean; error?: 
     if (typeof window !== 'undefined') {
       localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(filtered));
     }
+
+    // Sincronizar eliminación en servidor central en segundo plano
+    try {
+      apiDeleteUser(idOrEmail).catch(() => {});
+    } catch {}
+
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Error al eliminar usuario.' };

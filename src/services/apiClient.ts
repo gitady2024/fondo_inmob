@@ -1,0 +1,258 @@
+/**
+ * INVERFONDO - CLIENTE DE CONEXIÓN CON SERVIDOR CENTRAL AWS LIGHTSAIL
+ * Conecta el frontend con la Base de Datos Central compartida.
+ * Cuenta con resiliencia automática y timeout seguro.
+ */
+
+import type { UserProfile } from '../types/auth';
+import type { UsuarioCuenta } from './userService';
+import type { FondoGuardado } from './fondoService';
+import type { MensajeDirecto } from '../types/mensajes';
+import type { PreinscripcionFondo } from '../types/preinscripcion';
+
+const API_BASE_URL = typeof window !== 'undefined' ? (window.location.origin) : '';
+const TOKEN_KEY = 'inverfondo_jwt_token';
+
+export const getToken = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(TOKEN_KEY);
+};
+
+export const setToken = (token: string | null): void => {
+  if (typeof window === 'undefined') return;
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+};
+
+/**
+ * Petición con timeout seguro (máximo 4 segundos) para no congelar la UI
+ */
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 4000): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+
+  const headers = new Headers(options.headers || {});
+  const token = getToken();
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  try {
+    const res = await fetch(url, {
+      ...options,
+      headers,
+      signal: controller.signal
+    });
+    clearTimeout(id);
+    return res;
+  } catch (err) {
+    clearTimeout(id);
+    throw err;
+  }
+}
+
+/**
+ * Comprueba si el servidor central de AWS está activo y respondiendo
+ */
+export async function checkBackendHealth(): Promise<{ online: boolean; version?: string; stats?: Record<string, number> }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/health`, { method: 'GET' }, 2000);
+    if (!res.ok) return { online: false };
+    const data = await res.json();
+    return { online: true, version: data.version, stats: data.stats };
+  } catch {
+    return { online: false };
+  }
+}
+
+// =========================================================================
+// AUTENTICACIÓN
+// =========================================================================
+
+export async function apiLogin(email: string, password: string): Promise<{ success: boolean; user?: UsuarioCuenta; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { success: false, error: data.error || 'Credenciales inválidas' };
+    }
+    if (data.token) {
+      setToken(data.token);
+    }
+    return { success: true, user: data.user };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Error de conexión con el servidor central' };
+  }
+}
+
+export async function apiRegister(datos: { nombre: string; email: string; password: string }): Promise<{ success: boolean; user?: UsuarioCuenta; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { success: false, error: data.error || 'Error al crear la cuenta' };
+    }
+    if (data.token) {
+      setToken(data.token);
+    }
+    return { success: true, user: data.user };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Error de conexión con el servidor central' };
+  }
+}
+
+export async function apiGetCurrentUser(): Promise<UserProfile | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/auth/me`, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+// =========================================================================
+// USUARIOS (ADMINISTRACIÓN)
+// =========================================================================
+
+export async function apiGetUsers(): Promise<UsuarioCuenta[] | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/users`, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiUpdateUser(id: string, updates: Partial<UsuarioCuenta>): Promise<UsuarioCuenta | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/users/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiDeleteUser(id: string): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/users/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// =========================================================================
+// FONDOS / OBRAS
+// =========================================================================
+
+export async function apiGetFondos(): Promise<FondoGuardado[] | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/fondos`, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiSaveFondo(fondo: FondoGuardado): Promise<FondoGuardado | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/fondos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fondo)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiDeleteFondo(id: string): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/fondos/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// =========================================================================
+// MENSAJES
+// =========================================================================
+
+export async function apiGetMensajes(fondoId?: string): Promise<MensajeDirecto[] | null> {
+  try {
+    const url = fondoId ? `${API_BASE_URL}/api/mensajes?fondoId=${encodeURIComponent(fondoId)}` : `${API_BASE_URL}/api/mensajes`;
+    const res = await fetchWithTimeout(url, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiSaveMensaje(msg: MensajeDirecto): Promise<MensajeDirecto | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/mensajes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(msg)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+// =========================================================================
+// PREINSCRIPCIONES
+// =========================================================================
+
+export async function apiGetPreinscripciones(): Promise<PreinscripcionFondo[] | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/preinscripciones`, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiSavePreinscripcion(pre: PreinscripcionFondo): Promise<PreinscripcionFondo | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/preinscripciones`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pre)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}

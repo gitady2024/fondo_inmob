@@ -12,6 +12,7 @@ import type {
 
 import type { DatosTecnicosProyecto } from '../types/tecnico';
 import { DATOS_TECNICOS_DEFAULT } from '../types/tecnico';
+import { apiGetFondos, apiSaveFondo, apiDeleteFondo } from './apiClient';
 
 export { type FotoAvance };
 
@@ -356,6 +357,22 @@ export const getAllFondos = async (): Promise<FondoGuardado[]> => {
     }
   }
 
+  // 1. Intento de carga desde Servidor Central AWS Lightsail
+  try {
+    const centralFondos = await apiGetFondos();
+    if (centralFondos && centralFondos.length > 0) {
+      const soloObrasCentral = centralFondos.filter((f) => !esSimulacion(f));
+      if (soloObrasCentral.length > 0) {
+        try {
+          localStorage.setItem(LOCAL_STORAGE_FONDOS_KEY, JSON.stringify(soloObrasCentral));
+        } catch {}
+        return soloObrasCentral;
+      }
+    }
+  } catch {
+    // Continuar con carga local
+  }
+
   // Carga desde LocalStorage limpia
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_FONDOS_KEY);
@@ -558,6 +575,13 @@ export const saveFondo = async (
     }
     localStorage.setItem(LOCAL_STORAGE_FONDOS_KEY, JSON.stringify(list));
     setStoredCurrentFondoId(id);
+
+    // Sincronizar en segundo plano con el Servidor Central AWS Lightsail si es una obra permanente
+    if (!esSimulacion(nuevoFondo)) {
+      try {
+        apiSaveFondo(nuevoFondo).catch(() => {});
+      } catch {}
+    }
   } catch (e) {
     console.error('Error al guardar en LocalStorage:', e);
   }
@@ -631,6 +655,13 @@ export const crearSimulacionDesdeCero = async (
     list = [nuevaSimulacion, ...list.filter((f) => f.id !== id && !esSimulacion(f))];
     localStorage.setItem(LOCAL_STORAGE_FONDOS_KEY, JSON.stringify(list));
     setStoredCurrentFondoId(id);
+
+    // Sincronizar en segundo plano con el Servidor Central AWS Lightsail si es una obra permanente
+    if (!esSimulacion(nuevoFondo)) {
+      try {
+        apiSaveFondo(nuevoFondo).catch(() => {});
+      } catch {}
+    }
   } catch (e) {
     console.warn('Error al guardar simulación en LocalStorage:', e);
   }
@@ -710,6 +741,12 @@ export const deleteFondo = async (id: string): Promise<boolean> => {
     let list: FondoGuardado[] = JSON.parse(raw);
     list = list.filter((f) => f.id !== id);
     localStorage.setItem(LOCAL_STORAGE_FONDOS_KEY, JSON.stringify(list));
+
+    // Sincronizar eliminación en Servidor Central en segundo plano
+    try {
+      apiDeleteFondo(id).catch(() => {});
+    } catch {}
+
     return true;
   } catch {
     return false;

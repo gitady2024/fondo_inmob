@@ -23,4 +23,9 @@ node_modules
 *.sln
 *.sw?
 
+# Database runtime
+data/
+*.db
+*.sqlite
+
 .vercel

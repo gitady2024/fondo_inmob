@@ -13,9 +13,11 @@ import { GestionNegocioProyecto } from './GestionNegocioProyecto';
 import { GestionSociosAdmin } from './GestionSociosAdmin';
 import { GestionUsuariosAdmin } from './GestionUsuariosAdmin';
 import type { DatosNegocioProyecto } from '../types/fondo';
+import { checkBackendHealth } from '../services/apiClient';
 import {
   Shield,
   Building2,
+  Database,
   Wallet,
   AlertTriangle,
   Key,
@@ -91,6 +93,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [isLoadingCuotas, setIsLoadingCuotas] = useState<boolean>(true);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [updatingCuotaId, setUpdatingCuotaId] = useState<string | null>(null);
+  const [backendStatus, setBackendStatus] = useState<{ online: boolean; checked: boolean }>({ online: false, checked: false });
+
+  // Verificar estado del Servidor Central AWS Lightsail
+  useEffect(() => {
+    checkBackendHealth().then((res) => {
+      setBackendStatus({ online: res.online, checked: true });
+    });
+  }, []);
 
   // Dejar como vigentes únicamente las Obras en Marcha reales (excluyendo cualquier simulación)
   const fondosVigentes = useMemo(() => {
@@ -319,6 +329,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <span className="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
                   SaaS Fiduciario
                 </span>
+                {backendStatus.checked && (
+                  backendStatus.online ? (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full" title="Base de Datos Centralizada en AWS Lightsail activa">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      AWS Central: Conectado
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full" title="Operando en almacenamiento local del navegador">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      Modo Local
+                    </span>
+                  )
+                )}
               </div>
               <p className="text-xs sm:text-sm text-slate-400">
                 Control de morosidad, cobranzas en 1-clic y administración de cuotas al costo
@@ -389,6 +412,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <Plus className="w-4 h-4" />
               </button>
             </div>
+
+            {/* Descarga de Backup de la Base de Datos Central */}
+            {backendStatus.online && (
+              <div className="self-end">
+                <a
+                  href="/api/backup"
+                  download="inverfondo_db_backup.json"
+                  className="px-3 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 hover:text-white rounded-xl border border-emerald-500/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  title="Descargar copia de seguridad de la base de datos central en formato JSON"
+                >
+                  <Database className="w-4 h-4 text-emerald-400" />
+                  <span className="hidden sm:inline">Backup DB</span>
+                </a>
+              </div>
+            )}
 
             {/* Salir de la cuenta */}
             {onSignOut && (

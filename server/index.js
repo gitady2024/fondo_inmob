@@ -1,0 +1,521 @@
+/**
+ * INVERFONDO - SERVIDOR CENTRAL Y MOTOR DE BASE DE DATOS
+ * Diseñado para AWS Lightsail (Node.js sin dependencias nativas complejas)
+ * Provee API REST para Autenticación, Usuarios, Fondos/Obras, Cobranzas, Mensajería y Preinscripciones.
+ */
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+// Configuración general
+const PORT = process.env.PORT || 3001;
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'inverfondo_db.json');
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+
+// Clave secreta para tokens de sesión
+const JWT_SECRET = process.env.JWT_SECRET || 'inverfondo-fiduciario-secret-key-2026';
+
+// Asegurar directorios de persistencia
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+if (!fs.existsSync(BACKUP_DIR)) {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+}
+
+// =========================================================================
+// DATOS INICIALES (SEED DATA)
+// =========================================================================
+const INITIAL_DATABASE = {
+  version: '1.0.0',
+  updatedAt: new Date().toISOString(),
+  usuarios: [
+    {
+      id: 'user-admin-base',
+      email: 'admin@fondoinmobil.com',
+      passwordHash: hashPassword('admin'),
+      nombre: 'Administrador Fiduciario',
+      role: 'admin',
+      activo: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    },
+    {
+      id: 'user-tecnico-base',
+      email: 'tecnico@fondoinmobil.com',
+      passwordHash: hashPassword('obra'),
+      nombre: 'Director Técnico de Obra',
+      role: 'tecnico',
+      especialidad: 'Dirección de Obra, Planos y Gestoría Pública',
+      activo: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    },
+    {
+      id: 'user-socio1-base',
+      email: 'socio1@fondoinmobil.com',
+      passwordHash: hashPassword('socio'),
+      nombre: 'Socio Inversor D1',
+      role: 'socio',
+      socioId: 1,
+      activo: true,
+      estadoSocio: 'aprobado',
+      dni: '32.145.890',
+      domicilio: 'Av. Libertador 1240, CABA',
+      garantiaTipo: 'Recibo de Sueldo y Fianza Personal',
+      garantiaDetalle: 'Ingresos certificados en relación de dependencia',
+      pagoInicialMonto: 10000,
+      pagoInicialAcreditado: true,
+      obraAsignadaNombre: 'Family Homes La Lucia (36 meses)',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    }
+  ],
+  fondos: [
+    {
+      id: 'fondo-la-lucia-36',
+      nombre: 'Family Homes La Lucia (36 meses)',
+      descripcion: 'Edificio residencial multifamiliar al costo estricto con fideicomiso fiduciario.',
+      estadoPlan: 'perfeccionado',
+      params: {
+        costoDepto: 65000,
+        cantidadDeptos: 10,
+        duracionMeses: 36,
+        cantidadCuotas: 36,
+        cuotaPosesion: 18,
+        fechaInicio: '2027-01-01',
+        modalidadAnticipo: 'reducir_cuota',
+        formaPagoGastos: 'final'
+      },
+      gastos: {
+        comisionGestionPct: 7,
+        comisionEscribaniaPct: 3,
+        otrosGastosMonto: 500
+      },
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    }
+  ],
+  mensajes: [],
+  preinscripciones: []
+};
+
+// =========================================================================
+// UTILIDADES CRIPTOGRÁFICAS Y PERSISTENCIA ATÓMICA
+// =========================================================================
+
+function hashPassword(password) {
+  const salt = 'inverfondo-salt-fixed';
+  return crypto.pbkdf2Sync(password, salt, 1000, 32, 'sha256').toString('hex');
+}
+
+function verifyPassword(password, hash) {
+  return hashPassword(password) === hash;
+}
+
+function generateToken(user) {
+  const payload = {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+    socioId: user.socioId,
+    timestamp: Date.now()
+  };
+  const str = JSON.stringify(payload);
+  const signature = crypto.createHmac('sha256', JWT_SECRET).update(str).digest('hex');
+  return Buffer.from(str).toString('base64url') + '.' + signature;
+}
+
+function verifyToken(token) {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [b64, signature] = parts;
+  try {
+    const str = Buffer.from(b64, 'base64url').toString('utf8');
+    const expectedSig = crypto.createHmac('sha256', JWT_SECRET).update(str).digest('hex');
+    if (signature !== expectedSig) return null;
+    return JSON.parse(str);
+  } catch {
+    return null;
+  }
+}
+
+// Cargar Base de Datos
+function loadDatabase() {
+  if (!fs.existsSync(DB_FILE)) {
+    saveDatabaseAtomic(INITIAL_DATABASE);
+    return JSON.parse(JSON.stringify(INITIAL_DATABASE));
+  }
+  try {
+    const raw = fs.readFileSync(DB_FILE, 'utf8');
+    const data = JSON.parse(raw);
+    return data;
+  } catch (err) {
+    console.error('Error al leer base de datos, restaurando semilla:', err);
+    saveDatabaseAtomic(INITIAL_DATABASE);
+    return JSON.parse(JSON.stringify(INITIAL_DATABASE));
+  }
+}
+
+// Guardado Atómico (previene cualquier corrupción por cortes de luz o reinicios)
+function saveDatabaseAtomic(data) {
+  data.updatedAt = new Date().toISOString();
+  const tmpFile = DB_FILE + '.tmp';
+  const jsonStr = JSON.stringify(data, null, 2);
+  fs.writeFileSync(tmpFile, jsonStr, 'utf8');
+  fs.renameSync(tmpFile, DB_FILE);
+
+  // Auto-backup diario
+  try {
+    const dateKey = new Date().toISOString().slice(0, 10);
+    const backupFile = path.join(BACKUP_DIR, `inverfondo_db_${dateKey}.json`);
+    if (!fs.existsSync(backupFile)) {
+      fs.writeFileSync(backupFile, jsonStr, 'utf8');
+    }
+  } catch (err) {
+    // Ignorar error de backup secundario
+  }
+}
+
+// Base de datos en memoria sincronizada
+let DB = loadDatabase();
+
+// =========================================================================
+// MIDDLEWARE Y EN RUTAMIENTO HTTP
+// =========================================================================
+
+function sendJson(res, statusCode, data) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+  });
+  res.end(JSON.stringify(data));
+}
+
+function parseJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 10 * 1024 * 1024) { // Límite de 10MB
+        reject(new Error('Payload too large'));
+      }
+    });
+    req.on('end', () => {
+      if (!body.trim()) return resolve({});
+      try {
+        resolve(JSON.parse(body));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function getAuthUser(req) {
+  const authHeader = req.headers['authorization'] || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    return verifyToken(token);
+  }
+  return null;
+}
+
+// Servidor HTTP Principal
+const server = http.createServer(async (req, res) => {
+  // Manejo de CORS pre-flight
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+    });
+    return res.end();
+  }
+
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+  const method = req.method;
+
+  try {
+    // -----------------------------------------------------------------------
+    // HEALTH CHECK
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/health') {
+      return sendJson(res, 200, {
+        status: 'ok',
+        service: 'Inverfondo Central Database Server',
+        version: DB.version,
+        serverTime: new Date().toISOString(),
+        stats: {
+          usuarios: DB.usuarios.length,
+          fondos: DB.fondos.length,
+          mensajes: DB.mensajes.length,
+          preinscripciones: DB.preinscripciones.length
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // AUTENTICACIÓN
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/auth/login' && method === 'POST') {
+      const { email, password } = await parseJsonBody(req);
+      if (!email || !password) {
+        return sendJson(res, 400, { error: 'Email y contraseña requeridos' });
+      }
+
+      const user = DB.usuarios.find(u => u.email.toLowerCase() === email.toLowerCase());
+      if (!user) {
+        return sendJson(res, 401, { error: 'Usuario no encontrado' });
+      }
+
+      if (!verifyPassword(password, user.passwordHash)) {
+        return sendJson(res, 401, { error: 'Contraseña incorrecta' });
+      }
+
+      if (user.activo === false) {
+        return sendJson(res, 403, { error: 'Cuenta inactiva o deshabilitada' });
+      }
+
+      const token = generateToken(user);
+      const safeUser = { ...user };
+      delete safeUser.passwordHash;
+
+      return sendJson(res, 200, {
+        token,
+        user: safeUser
+      });
+    }
+
+    if (pathname === '/api/auth/register' && method === 'POST') {
+      const data = await parseJsonBody(req);
+      const { email, password, nombre } = data;
+
+      if (!email || !password || !nombre) {
+        return sendJson(res, 400, { error: 'Nombre, email y contraseña requeridos' });
+      }
+
+      const existing = DB.usuarios.find(u => u.email.toLowerCase() === email.toLowerCase());
+      if (existing) {
+        return sendJson(res, 409, { error: 'Ya existe una cuenta registrada con este correo electrónico.' });
+      }
+
+      // Regla de Negocio: Todo nuevo registro se crea en modo invitado / prospecto (Sin unidad asignada)
+      const newUser = {
+        id: `user-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        email: email.trim().toLowerCase(),
+        passwordHash: hashPassword(password),
+        nombre: nombre.trim(),
+        role: 'socio',
+        isGuest: true,
+        estadoSocio: 'prospecto',
+        socioId: undefined,
+        activo: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      DB.usuarios.push(newUser);
+      saveDatabaseAtomic(DB);
+
+      const token = generateToken(newUser);
+      const safeUser = { ...newUser };
+      delete safeUser.passwordHash;
+
+      return sendJson(res, 201, {
+        token,
+        user: safeUser,
+        message: 'Cuenta creada con éxito en modo prospecto'
+      });
+    }
+
+    if (pathname === '/api/auth/me' && method === 'GET') {
+      const tokenUser = getAuthUser(req);
+      if (!tokenUser) {
+        return sendJson(res, 401, { error: 'No autorizado o token vencido' });
+      }
+      const user = DB.usuarios.find(u => u.id === tokenUser.id);
+      if (!user) {
+        return sendJson(res, 404, { error: 'Usuario no encontrado' });
+      }
+      const safeUser = { ...user };
+      delete safeUser.passwordHash;
+      return sendJson(res, 200, safeUser);
+    }
+
+    // -----------------------------------------------------------------------
+    // USUARIOS (ADMINISTRACIÓN)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/users' && method === 'GET') {
+      const safeUsers = DB.usuarios.map(u => {
+        const copy = { ...u };
+        delete copy.passwordHash;
+        return copy;
+      });
+      return sendJson(res, 200, safeUsers);
+    }
+
+    if (pathname.startsWith('/api/users/') && method === 'PUT') {
+      const userId = pathname.replace('/api/users/', '');
+      const updates = await parseJsonBody(req);
+      const index = DB.usuarios.findIndex(u => u.id === userId);
+      if (index === -1) {
+        return sendJson(res, 404, { error: 'Usuario no encontrado' });
+      }
+
+      if (updates.password) {
+        updates.passwordHash = hashPassword(updates.password);
+        delete updates.password;
+      }
+
+      DB.usuarios[index] = {
+        ...DB.usuarios[index],
+        ...updates,
+        updatedAt: new Date().toISOString()
+      };
+      saveDatabaseAtomic(DB);
+
+      const safeUser = { ...DB.usuarios[index] };
+      delete safeUser.passwordHash;
+      return sendJson(res, 200, safeUser);
+    }
+
+    if (pathname.startsWith('/api/users/') && method === 'DELETE') {
+      const userId = pathname.replace('/api/users/', '');
+      const prevLen = DB.usuarios.length;
+      DB.usuarios = DB.usuarios.filter(u => u.id !== userId);
+      if (DB.usuarios.length === prevLen) {
+        return sendJson(res, 404, { error: 'Usuario no encontrado' });
+      }
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, { success: true, message: 'Usuario eliminado' });
+    }
+
+    // -----------------------------------------------------------------------
+    // FONDOS / OBRAS
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/fondos' && method === 'GET') {
+      return sendJson(res, 200, DB.fondos);
+    }
+
+    if (pathname === '/api/fondos' && method === 'POST') {
+      const nuevoFondo = await parseJsonBody(req);
+      if (!nuevoFondo.id) {
+        nuevoFondo.id = `fondo-${Date.now()}`;
+      }
+      nuevoFondo.createdAt = new Date().toISOString();
+      nuevoFondo.updatedAt = new Date().toISOString();
+
+      // Si ya existe reemplaza, sino agrega
+      const idx = DB.fondos.findIndex(f => f.id === nuevoFondo.id);
+      if (idx !== -1) {
+        DB.fondos[idx] = nuevoFondo;
+      } else {
+        DB.fondos.push(nuevoFondo);
+      }
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, nuevoFondo);
+    }
+
+    if (pathname.startsWith('/api/fondos/') && method === 'PUT') {
+      const fondoId = pathname.replace('/api/fondos/', '');
+      const updates = await parseJsonBody(req);
+      const idx = DB.fondos.findIndex(f => f.id === fondoId);
+      if (idx === -1) {
+        return sendJson(res, 404, { error: 'Fondo no encontrado' });
+      }
+
+      DB.fondos[idx] = {
+        ...DB.fondos[idx],
+        ...updates,
+        updatedAt: new Date().toISOString()
+      };
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, DB.fondos[idx]);
+    }
+
+    if (pathname.startsWith('/api/fondos/') && method === 'DELETE') {
+      const fondoId = pathname.replace('/api/fondos/', '');
+      const prevLen = DB.fondos.length;
+      DB.fondos = DB.fondos.filter(f => f.id !== fondoId);
+      if (DB.fondos.length === prevLen) {
+        return sendJson(res, 404, { error: 'Fondo no encontrado' });
+      }
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, { success: true, message: 'Fondo eliminado' });
+    }
+
+    // -----------------------------------------------------------------------
+    // MENSAJES Y NOTIFICACIONES
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/mensajes' && method === 'GET') {
+      const fondoId = url.searchParams.get('fondoId');
+      let list = DB.mensajes || [];
+      if (fondoId) {
+        list = list.filter(m => m.fondoId === fondoId);
+      }
+      return sendJson(res, 200, list);
+    }
+
+    if (pathname === '/api/mensajes' && method === 'POST') {
+      const msg = await parseJsonBody(req);
+      if (!msg.id) {
+        msg.id = `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+      }
+      msg.timestamp = msg.timestamp || new Date().toISOString();
+      if (!DB.mensajes) DB.mensajes = [];
+      DB.mensajes.push(msg);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, msg);
+    }
+
+    // -----------------------------------------------------------------------
+    // PREINSCRIPCIONES
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/preinscripciones' && method === 'GET') {
+      return sendJson(res, 200, DB.preinscripciones || []);
+    }
+
+    if (pathname === '/api/preinscripciones' && method === 'POST') {
+      const pre = await parseJsonBody(req);
+      if (!pre.id) {
+        pre.id = `pre-${Date.now()}`;
+      }
+      pre.createdAt = pre.createdAt || new Date().toISOString();
+      if (!DB.preinscripciones) DB.preinscripciones = [];
+      DB.preinscripciones.push(pre);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, pre);
+    }
+
+    // -----------------------------------------------------------------------
+    // BACKUP DESCARGABLE (ADMIN)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/backup' && method === 'GET') {
+      return sendJson(res, 200, DB);
+    }
+
+    // 404 Not Found
+    return sendJson(res, 404, { error: 'Ruta no encontrada', path: pathname });
+  } catch (err) {
+    console.error('Error interno del servidor:', err);
+    return sendJson(res, 500, { error: 'Error interno del servidor', message: err.message });
+  }
+});
+
+// Iniciar servidor
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`====================================================`);
+  console.log(`🚀 INVERFONDO - SERVIDOR CENTRAL ACTIVO EN PUERTO ${PORT}`);
+  console.log(`📁 Base de datos local: ${DB_FILE}`);
+  console.log(`🌐 Health check: http://localhost:${PORT}/api/health`);
+  console.log(`====================================================`);
+});
