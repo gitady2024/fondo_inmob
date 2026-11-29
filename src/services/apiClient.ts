@@ -256,3 +256,43 @@ export async function apiSavePreinscripcion(pre: PreinscripcionFondo): Promise<P
     return null;
   }
 }
+
+// =========================================================================
+// COBRANZAS Y PAGOS DE CUOTAS
+// =========================================================================
+
+export interface CuotaEstadoPersistido {
+  pagado: boolean;
+  fecha_pago?: string | null;
+  updatedAt?: string;
+}
+
+export async function apiGetCuotasEstado(fondoId: string): Promise<Record<string, CuotaEstadoPersistido> | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/cuotas?fondoId=${encodeURIComponent(fondoId)}`, {
+      method: 'GET'
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiToggleCuotaPago(
+  fondoId: string,
+  cuotaId: string,
+  pagado: boolean,
+  fechaPago: string | null
+): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/cuotas/${encodeURIComponent(cuotaId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fondoId, pagado, fecha_pago: fechaPago })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

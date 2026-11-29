@@ -193,8 +193,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       cantidadMorosos: morososSet.size
     }));
 
-    // Persistir mutación en Supabase
-    const res = await togglePagoCuotaEnSupabase(cuota.id, nuevoEstado);
+    // Persistir mutación en Base Central AWS Lightsail (y respaldo local)
+    const res = await togglePagoCuotaEnSupabase(cuota.id, nuevoEstado, currentFondo.id);
     setUpdatingCuotaId(null);
 
     if (res.success) {
@@ -847,7 +847,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               Mostrando <strong>{cuotasFiltradas.length}</strong> de {cuotasList.length} cuotas registradas
             </span>
             <span className="text-[11px]">
-              💡 Las mutaciones de cobranza se aplican instantáneamente (Optimistic UI) y se sincronizan con Supabase.
+              💡 Las mutaciones de cobranza se aplican instantáneamente (Optimistic UI) y se sincronizan con la Base Central AWS Lightsail.
             </span>
           </div>
 

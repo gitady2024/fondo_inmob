@@ -116,7 +116,8 @@ const INITIAL_DATABASE = {
     }
   ],
   mensajes: [],
-  preinscripciones: []
+  preinscripciones: [],
+  cuotasPagos: {}
 };
 
 // =========================================================================
@@ -510,6 +511,30 @@ const server = http.createServer(async (req, res) => {
       DB.preinscripciones.push(pre);
       saveDatabaseAtomic(DB);
       return sendJson(res, 201, pre);
+    }
+
+    // -----------------------------------------------------------------------
+    // COBRANZAS Y PAGOS DE CUOTAS
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/cuotas' && method === 'GET') {
+      const fondoId = url.searchParams.get('fondoId') || 'default';
+      const mapa = (DB.cuotasPagos && DB.cuotasPagos[fondoId]) || {};
+      return sendJson(res, 200, mapa);
+    }
+
+    if (pathname.startsWith('/api/cuotas/') && method === 'PUT') {
+      const cuotaId = decodeURIComponent(pathname.replace('/api/cuotas/', ''));
+      const { fondoId = 'default', pagado, fecha_pago } = await parseJsonBody(req);
+      if (!DB.cuotasPagos) DB.cuotasPagos = {};
+      if (!DB.cuotasPagos[fondoId]) DB.cuotasPagos[fondoId] = {};
+
+      DB.cuotasPagos[fondoId][cuotaId] = {
+        pagado: Boolean(pagado),
+        fecha_pago: pagado ? (fecha_pago || new Date().toISOString()) : null,
+        updatedAt: new Date().toISOString()
+      };
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, { cuotaId, ...DB.cuotasPagos[fondoId][cuotaId] });
     }
 
     // -----------------------------------------------------------------------
