@@ -12,12 +12,14 @@ import { formatMonedaARS } from './SocioPortal';
 import { GestionNegocioProyecto } from './GestionNegocioProyecto';
 import { GestionSociosAdmin } from './GestionSociosAdmin';
 import { GestionUsuariosAdmin } from './GestionUsuariosAdmin';
+import { InformesAdmin } from './InformesAdmin';
 import type { DatosNegocioProyecto } from '../types/fondo';
 import { checkBackendHealth } from '../services/apiClient';
 import {
   Shield,
   Building2,
   Database,
+  BarChart3,
   Wallet,
   AlertTriangle,
   Key,
@@ -63,7 +65,7 @@ interface AdminDashboardProps {
   onNavigateLanding?: () => void;
   onNavigateApp?: () => void;
   /** Módulo inicial al montar (para ir directo al simulador sin cambiar sesión) */
-  initialModule?: 'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio';
+  initialModule?: 'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes';
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -87,7 +89,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onNavigateApp,
   initialModule = 'cobranzas'
 }) => {
-  const [activeModule, setActiveModule] = useState<'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio'>(initialModule);
+  const [activeModule, setActiveModule] = useState<'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes'>(initialModule);
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'mes_actual' | 'morosos' | 'pagados'>('mes_actual');
   const [busquedaSocio, setBusquedaSocio] = useState<string>('');
   const [isLoadingCuotas, setIsLoadingCuotas] = useState<boolean>(true);
@@ -615,6 +617,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </button>
 
         <button
+          onClick={() => setActiveModule('informes')}
+          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            activeModule === 'informes'
+              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>Informes</span>
+        </button>
+
+        <button
           onClick={() => setActiveModule('tecnico')}
           className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
             activeModule === 'tecnico'
@@ -974,6 +988,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           cuotasList={cuotasList}
           healthData={healthData}
           onUpdateDatosNegocio={onUpdateDatosNegocio || (() => {})}
+          onShowToast={onShowToast}
+        />
+      )}
+
+      {/* ==================================================================== */}
+      {/* 9. MÓDULO: INFORMES PERSONALIZADOS A ELECCIÓN                        */}
+      {/* ==================================================================== */}
+      {activeModule === 'informes' && (
+        <InformesAdmin
+          fondosVigentes={fondosVigentes}
+          currentFondo={currentFondo}
+          cuotasList={cuotasList}
+          healthData={healthData}
           onShowToast={onShowToast}
         />
       )}
