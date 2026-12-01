@@ -18,6 +18,9 @@ export interface UsuarioCuenta {
   garantiaDetalle?: string;
   pagoInicialMonto?: number;
   pagoInicialAcreditado?: boolean;
+  pagoInicialComprobanteUrl?: string;
+  pagoInicialComprobanteNombre?: string;
+  pagoInicialComprobanteRef?: string;
   obraAsignadaId?: string;
   obraAsignadaNombre?: string;
   createdAt?: string;
@@ -577,9 +580,18 @@ export const enviarSolicitudSocio = (
     pagoInicialMonto?: number;
     obraAsignadaNombre?: string;
     comprobanteReferencia?: string;
+    pagoInicialComprobanteUrl?: string;
+    pagoInicialComprobanteNombre?: string;
   },
   userEmail?: string
 ): { success: boolean; error?: string; usuario?: UsuarioCuenta } => {
+  if (!datos.pagoInicialComprobanteUrl || !datos.pagoInicialComprobanteUrl.trim()) {
+    return {
+      success: false,
+      error: 'Es obligatorio adjuntar el comprobante de pago inicial (PDF o imagen) para enviar la solicitud.'
+    };
+  }
+
   const accounts = getUsuariosRegistrados();
   const targetId = userIdOrEmail?.trim().toLowerCase();
   const targetEmail = (userEmail || userIdOrEmail)?.trim().toLowerCase();
@@ -611,6 +623,9 @@ export const enviarSolicitudSocio = (
       garantiaDetalle: datos.garantiaDetalle?.trim() || prev.garantiaDetalle,
       pagoInicialMonto: monto,
       pagoInicialAcreditado: monto >= 10000 ? true : prev.pagoInicialAcreditado,
+      pagoInicialComprobanteUrl: datos.pagoInicialComprobanteUrl,
+      pagoInicialComprobanteNombre: datos.pagoInicialComprobanteNombre || 'comprobante_pago_inicial',
+      pagoInicialComprobanteRef: datos.comprobanteReferencia?.trim() || prev.pagoInicialComprobanteRef,
       obraAsignadaNombre: datos.obraAsignadaNombre || prev.obraAsignadaNombre || 'Family Homes La Lucia (36 meses)',
       estadoSocio: 'pendiente_aprobacion',
       updatedAt: now
@@ -632,12 +647,19 @@ export const enviarSolicitudSocio = (
       garantiaDetalle: datos.garantiaDetalle?.trim(),
       pagoInicialMonto: monto,
       pagoInicialAcreditado: monto >= 10000,
+      pagoInicialComprobanteUrl: datos.pagoInicialComprobanteUrl,
+      pagoInicialComprobanteNombre: datos.pagoInicialComprobanteNombre || 'comprobante_pago_inicial',
+      pagoInicialComprobanteRef: datos.comprobanteReferencia?.trim(),
       obraAsignadaNombre: datos.obraAsignadaNombre || 'Family Homes La Lucia (36 meses)',
       createdAt: now,
       updatedAt: now
     };
     accounts.push(actualizado);
   }
+
+  try {
+    apiUpdateUser(actualizado.id, actualizado).catch(() => {});
+  } catch {}
 
   if (typeof window !== 'undefined') {
     localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(accounts));

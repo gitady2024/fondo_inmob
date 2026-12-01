@@ -524,13 +524,30 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname.startsWith('/api/cuotas/') && method === 'PUT') {
       const cuotaId = decodeURIComponent(pathname.replace('/api/cuotas/', ''));
-      const { fondoId = 'default', pagado, fecha_pago } = await parseJsonBody(req);
+      const body = await parseJsonBody(req);
+      const {
+        fondoId = 'default',
+        pagado,
+        fecha_pago,
+        comprobanteUrl,
+        comprobanteNombre,
+        comprobanteReferencia,
+        estadoRevision
+      } = body;
       if (!DB.cuotasPagos) DB.cuotasPagos = {};
       if (!DB.cuotasPagos[fondoId]) DB.cuotasPagos[fondoId] = {};
 
+      const prev = DB.cuotasPagos[fondoId][cuotaId] || {};
+      const nextPagado = pagado !== undefined ? Boolean(pagado) : Boolean(prev.pagado);
+
       DB.cuotasPagos[fondoId][cuotaId] = {
-        pagado: Boolean(pagado),
-        fecha_pago: pagado ? (fecha_pago || new Date().toISOString()) : null,
+        ...prev,
+        pagado: nextPagado,
+        fecha_pago: nextPagado ? (fecha_pago || prev.fecha_pago || new Date().toISOString()) : null,
+        comprobanteUrl: comprobanteUrl !== undefined ? comprobanteUrl : prev.comprobanteUrl,
+        comprobanteNombre: comprobanteNombre !== undefined ? comprobanteNombre : prev.comprobanteNombre,
+        comprobanteReferencia: comprobanteReferencia !== undefined ? comprobanteReferencia : prev.comprobanteReferencia,
+        estadoRevision: estadoRevision || (nextPagado ? 'aprobado' : prev.estadoRevision || 'pendiente'),
         updatedAt: new Date().toISOString()
       };
       saveDatabaseAtomic(DB);

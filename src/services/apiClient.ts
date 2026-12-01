@@ -264,6 +264,10 @@ export async function apiSavePreinscripcion(pre: PreinscripcionFondo): Promise<P
 export interface CuotaEstadoPersistido {
   pagado: boolean;
   fecha_pago?: string | null;
+  comprobanteUrl?: string;
+  comprobanteNombre?: string;
+  comprobanteReferencia?: string;
+  estadoRevision?: 'pendiente' | 'en_revision' | 'aprobado';
   updatedAt?: string;
 }
 
@@ -283,13 +287,46 @@ export async function apiToggleCuotaPago(
   fondoId: string,
   cuotaId: string,
   pagado: boolean,
-  fechaPago: string | null
+  fechaPago: string | null,
+  comprobante?: { url?: string; nombre?: string; referencia?: string }
 ): Promise<boolean> {
   try {
     const res = await fetchWithTimeout(`${API_BASE_URL}/api/cuotas/${encodeURIComponent(cuotaId)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fondoId, pagado, fecha_pago: fechaPago })
+      body: JSON.stringify({
+        fondoId,
+        pagado,
+        fecha_pago: fechaPago,
+        ...(comprobante?.url ? { comprobanteUrl: comprobante.url } : {}),
+        ...(comprobante?.nombre ? { comprobanteNombre: comprobante.nombre } : {}),
+        ...(comprobante?.referencia ? { comprobanteReferencia: comprobante.referencia } : {}),
+        estadoRevision: pagado ? 'aprobado' : 'pendiente'
+      })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function apiSubirComprobanteCuota(
+  fondoId: string,
+  cuotaId: string,
+  comprobante: { url: string; nombre: string; referencia?: string }
+): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/cuotas/${encodeURIComponent(cuotaId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fondoId,
+        pagado: false,
+        comprobanteUrl: comprobante.url,
+        comprobanteNombre: comprobante.nombre,
+        comprobanteReferencia: comprobante.referencia || '',
+        estadoRevision: 'en_revision'
+      })
     });
     return res.ok;
   } catch {

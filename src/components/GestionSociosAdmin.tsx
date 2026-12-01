@@ -63,6 +63,7 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
   const fileInputDniRef = useRef<HTMLInputElement>(null);
   const fileInputDomicilioRef = useRef<HTMLInputElement>(null);
   const fileInputGarantiaRef = useRef<HTMLInputElement>(null);
+  const fileInputComprobantePagoRef = useRef<HTMLInputElement>(null);
 
   // Cargar lista de socios
   const cargarSocios = async () => {
@@ -113,9 +114,21 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
     });
   }, [socios, filtroTexto, filtroEstado]);
 
-  // Manejo de toggle rápido de pago inicial
+  // Manejo de toggle rápido de pago inicial (exige comprobante adjunto para activar)
   const handleTogglePago = async (socio: SocioFiduciario) => {
     const nuevoEstado = !socio.pagoInicialEfectuado;
+    if (nuevoEstado && !socio.comprobantePagoUrl) {
+      const montoSugerido = socio.montoPagoInicial > 0 ? socio.montoPagoInicial : Math.round(currentFondo.params.costoDepto * 0.1);
+      handleEditarSocio({
+        ...socio,
+        pagoInicialEfectuado: true,
+        estado: 'activo',
+        montoPagoInicial: montoSugerido,
+        fechaPagoInicial: socio.fechaPagoInicial || new Date().toISOString().slice(0, 10)
+      });
+      onShowToast('📎 Adjuntá el comprobante de pago inicial (PDF o imagen) para activar al socio.');
+      return;
+    }
     const montoSugerido = socio.montoPagoInicial > 0 ? socio.montoPagoInicial : Math.round(currentFondo.params.costoDepto * 0.1);
     const ok = await togglePagoInicialSocio(currentFondo.id, socio.id, nuevoEstado, montoSugerido);
     if (ok) {
@@ -150,6 +163,11 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
   const handleGuardarModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!socioEditando) return;
+
+    if ((socioEditando.pagoInicialEfectuado || socioEditando.estado === 'activo') && !socioEditando.comprobantePagoUrl) {
+      onShowToast('⚠️ Es obligatorio adjuntar el comprobante de pago inicial (PDF o imagen) para activar al socio.');
+      return;
+    }
 
     setGuardando(true);
     try {
@@ -239,6 +257,24 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
       onShowToast(`🛡️ Comprobante de garantía "${file.name}" cargado.`);
     } catch {
       onShowToast('❌ Error al procesar el comprobante de garantía.');
+    }
+  };
+
+  // Subida de Comprobante de Pago Inicial
+  const handleFileComprobantePagoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !socioEditando) return;
+
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      setSocioEditando({
+        ...socioEditando,
+        comprobantePagoUrl: dataUrl,
+        comprobantePagoNombre: file.name
+      });
+      onShowToast(`🧾 Comprobante de pago inicial "${file.name}" adjuntado.`);
+    } catch {
+      onShowToast('❌ Error al procesar el comprobante de pago inicial.');
     }
   };
 
@@ -623,6 +659,16 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                               </>
                             )}
                           </button>
+                          {s.comprobantePagoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => abrirVisor(`Comprobante Pago Inicial - ${s.unidadDepto}`, s.comprobantePagoUrl!, s.comprobantePagoNombre || 'comprobante_inicial.pdf')}
+                              title="Ver comprobante de pago inicial"
+                              className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-pointer transition"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
 
@@ -1061,6 +1107,68 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                         className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white outline-none focus:border-emerald-500"
                       />
                     </div>
+                  </div>
+
+                  {/* Comprobante de Pago Inicial Obligatorio */}
+                  <div className="pt-3 border-t border-slate-800/80 space-y-2">
+                    <label className="block text-xs font-bold text-emerald-300">
+                      Comprobante de Pago Inicial (Obligatorio para activar socio - PDF o Imagen) <span className="text-rose-400">*</span>
+                    </label>
+                    <input
+                      type="file"
+                      ref={fileInputComprobantePagoRef}
+                      onChange={handleFileComprobantePagoChange}
+                      accept="application/pdf,image/*"
+                      className="hidden"
+                    />
+                    {socioEditando.comprobantePagoUrl ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-950/30 border border-emerald-500/35 rounded-xl p-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                          <span className="text-xs font-semibold text-white truncate max-w-[220px]">
+                            {socioEditando.comprobantePagoNombre || 'Comprobante_Pago_Inicial'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => abrirVisor(`Comprobante Pago Inicial - ${socioEditando.unidadDepto}`, socioEditando.comprobantePagoUrl!, socioEditando.comprobantePagoNombre || 'comprobante_inicial.pdf')}
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 text-xs font-bold cursor-pointer flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Ver</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => fileInputComprobantePagoRef.current?.click()}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+                          >
+                            Cambiar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSocioEditando({ ...socioEditando, comprobantePagoUrl: undefined, comprobantePagoNombre: undefined })}
+                            className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                            title="Quitar comprobante"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => fileInputComprobantePagoRef.current?.click()}
+                        className="w-full border-2 border-dashed border-amber-500/40 hover:border-emerald-500 rounded-xl p-3.5 text-center cursor-pointer transition bg-slate-900/60"
+                      >
+                        <span className="text-xs font-bold text-amber-300 block">
+                          📎 Clic para adjuntar el Comprobante de Pago Inicial (PDF o Imagen)
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          Requerido para acreditar el pago inicial y habilitar al socio en el sistema.
+                        </span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

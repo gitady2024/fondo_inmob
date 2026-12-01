@@ -27,6 +27,7 @@ import {
   obtenerNombreVisible,
   type VerificacionSocio
 } from '../services/userService';
+import { subirComprobanteCuotaMensual } from '../services/adminService';
 import {
   Building2,
   ScrollText,
@@ -114,6 +115,8 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
   // Estados Formulario Notificación de Pago
   const [pagoBanco, setPagoBanco] = useState<string>('');
   const [pagoComprobante, setPagoComprobante] = useState<string>('');
+  const [pagoComprobanteUrl, setPagoComprobanteUrl] = useState<string>('');
+  const [pagoComprobanteNombre, setPagoComprobanteNombre] = useState<string>('');
   const [pagoNotas, setPagoNotas] = useState<string>('');
   const [enviandoPago, setEnviandoPago] = useState<boolean>(false);
 
@@ -131,7 +134,22 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
   const [formGarantiaDetalle, setFormGarantiaDetalle] = useState<string>(user.garantiaDetalle || '');
   const [formAnticipoMonto, setFormAnticipoMonto] = useState<number>(user.pagoInicialMonto || 10000);
   const [formComprobante, setFormComprobante] = useState<string>('');
+  const [formComprobanteUrl, setFormComprobanteUrl] = useState<string>('');
+  const [formComprobanteNombre, setFormComprobanteNombre] = useState<string>('');
   const [enviandoSolicitud, setEnviandoSolicitud] = useState<boolean>(false);
+
+  const leerArchivoComoDataUrl = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      if (file.size > 5 * 1024 * 1024) {
+        reject(new Error('El archivo no puede superar los 5 MB.'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+      reader.readAsDataURL(file);
+    });
+  };
 
   // Sincronizar datos iniciales si cambia el usuario
   useEffect(() => {
@@ -161,6 +179,10 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
       showToast('❌ Por favor completá tu DNI y constancia de domicilio.');
       return;
     }
+    if (!formComprobanteUrl) {
+      showToast('❌ Es obligatorio adjuntar el comprobante de pago inicial (PDF o imagen).');
+      return;
+    }
 
     setEnviandoSolicitud(true);
     try {
@@ -174,7 +196,9 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
           garantiaDetalle: formGarantiaDetalle.trim(),
           pagoInicialMonto: Number(formAnticipoMonto),
           obraAsignadaNombre: currentFondo.nombre,
-          comprobanteReferencia: formComprobante.trim()
+          comprobanteReferencia: formComprobante.trim(),
+          pagoInicialComprobanteUrl: formComprobanteUrl,
+          pagoInicialComprobanteNombre: formComprobanteNombre
         },
         user.email
       );
@@ -483,11 +507,22 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
       alert('Por favor ingresá el número de comprobante o referencia bancaria.');
       return;
     }
+    if (!pagoComprobanteUrl) {
+      alert('Es obligatorio adjuntar el archivo del comprobante de pago (PDF o imagen).');
+      return;
+    }
 
     setEnviandoPago(true);
     try {
       const cuotaElegidaObj = flujoSocio.flujo[pagoCuotaSeleccionada - 1] || proximaCuotaObj;
       const montoTotalPagar = cuotaElegidaObj?.abonadoMes || 0;
+      const cuotaId = `sim-cuota-${socioId}-${pagoCuotaSeleccionada}`;
+
+      await subirComprobanteCuotaMensual(currentFondo.id, cuotaId, {
+        url: pagoComprobanteUrl,
+        nombre: pagoComprobanteNombre || `comprobante_cuota_${pagoCuotaSeleccionada}`,
+        referencia: pagoComprobante.trim()
+      });
 
       await enviarMensaje(
         {
@@ -495,16 +530,18 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
           receiverRole: 'admin',
           categoria: 'pago_cuota',
           asunto: `Aviso de Transferencia - Cuota #${pagoCuotaSeleccionada} (Unidad D${socioId})`,
-          contenido: `Estimada Administración Fiduciaria:\n\nNotifico la realización de transferencia bancaria:\n- Unidad: Departamento ${socioId} (Piso ${pisoAsignado} "${letraUnidad}")\n- Cuota Imputada: #${pagoCuotaSeleccionada} (${formatFecha(fechaInicio, pagoCuotaSeleccionada).fechaCorta})\n- Monto Transferido: ${fmtMoneda(montoTotalPagar)}\n- Banco Emisor: ${pagoBanco || 'No especificado'}\n- N° de Comprobante / Transacción: ${pagoComprobante.trim()}\n${pagoNotas ? `- Observaciones: ${pagoNotas.trim()}\n` : ''}\nSolicito verificación de acreditación e imputación en el Estado de Cuenta Individual Oficial.`
+          contenido: `Estimada Administración Fiduciaria:\n\nNotifico la realización de transferencia bancaria:\n- Unidad: Departamento ${socioId} (Piso ${pisoAsignado} "${letraUnidad}")\n- Cuota Imputada: #${pagoCuotaSeleccionada} (${formatFecha(fechaInicio, pagoCuotaSeleccionada).fechaCorta})\n- Monto Transferido: ${fmtMoneda(montoTotalPagar)}\n- Banco Emisor: ${pagoBanco || 'No especificado'}\n- N° de Comprobante / Transacción: ${pagoComprobante.trim()}\n- Archivo Adjunto: ${pagoComprobanteNombre || 'Adjuntado en sistema'}\n${pagoNotas ? `- Observaciones: ${pagoNotas.trim()}\n` : ''}\nSolicito verificación de acreditación e imputación en el Estado de Cuenta Individual Oficial.`
         },
         user
       );
 
       setShowModalPago(false);
       setPagoComprobante('');
+      setPagoComprobanteUrl('');
+      setPagoComprobanteNombre('');
       setPagoBanco('');
       setPagoNotas('');
-      showToast(`✓ Aviso de pago de Cuota #${pagoCuotaSeleccionada} enviado con éxito a la Administración.`);
+      showToast(`✓ Comprobante de Cuota #${pagoCuotaSeleccionada} guardado y enviado para validación.`);
     } catch (err: any) {
       alert(`Error al enviar el aviso: ${err.message || 'Intente nuevamente'}`);
     } finally {
@@ -1308,6 +1345,39 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                 </div>
 
                 <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Adjuntar Comprobante de Pago (Obligatorio - PDF o Imagen) <span className="text-rose-400">*</span>
+                  </label>
+                  <label className="block border-2 border-dashed border-emerald-500/40 hover:border-emerald-400 rounded-xl p-3 text-center cursor-pointer bg-slate-950/70 transition">
+                    <input
+                      type="file"
+                      accept="application/pdf,image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const dataUrl = await leerArchivoComoDataUrl(file);
+                          setPagoComprobanteUrl(dataUrl);
+                          setPagoComprobanteNombre(file.name);
+                        } catch (err: any) {
+                          showToast(`❌ ${err?.message || 'Error al leer el comprobante.'}`);
+                        }
+                      }}
+                    />
+                    {pagoComprobanteUrl ? (
+                      <span className="text-xs font-bold text-emerald-300 block truncate">
+                        ✅ Adjuntado: {pagoComprobanteNombre} (Clic para cambiar)
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-amber-300 block">
+                        📎 Seleccionar foto o PDF del comprobante (máx. 5 MB)
+                      </span>
+                    )}
+                  </label>
+                </div>
+
+                <div>
                   <label className="block text-xs font-semibold text-slate-400 mb-1">
                     Observaciones adicionales (Opcional)
                   </label>
@@ -1338,7 +1408,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                   </button>
                   <button
                     type="submit"
-                    disabled={enviandoPago}
+                    disabled={enviandoPago || !pagoComprobanteUrl}
                     className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-600/30 transition flex items-center gap-2 cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
@@ -1512,17 +1582,51 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
               </div>
 
               {/* Comprobante de Anticipo */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                  Referencia / N° Transferencia de Anticipo (Opcional si ya se transfirió)
-                </label>
-                <input
-                  type="text"
-                  value={formComprobante}
-                  onChange={(e) => setFormComprobante(e.target.value)}
-                  placeholder="Ej: Transferencia Bancaria USD 10.000 / TR-982140"
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none"
-                />
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    Referencia / N° Transferencia de Anticipo
+                  </label>
+                  <input
+                    type="text"
+                    value={formComprobante}
+                    onChange={(e) => setFormComprobante(e.target.value)}
+                    placeholder="Ej: Transferencia Bancaria USD 10.000 / TR-982140"
+                    className="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    Adjuntar Comprobante de Pago Inicial (Obligatorio - PDF o Imagen) <span className="text-rose-400">*</span>
+                  </label>
+                  <label className="block border-2 border-dashed border-amber-500/40 hover:border-amber-400 rounded-xl p-2.5 text-center cursor-pointer bg-slate-950/70 transition">
+                    <input
+                      type="file"
+                      accept="application/pdf,image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const dataUrl = await leerArchivoComoDataUrl(file);
+                          setFormComprobanteUrl(dataUrl);
+                          setFormComprobanteNombre(file.name);
+                        } catch (err: any) {
+                          showToast(`❌ ${err?.message || 'Error al leer el comprobante.'}`);
+                        }
+                      }}
+                    />
+                    {formComprobanteUrl ? (
+                      <span className="text-xs font-bold text-emerald-300 block truncate">
+                        ✅ Comprobante adjunto: {formComprobanteNombre} (Clic para cambiar)
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-amber-300 block">
+                        📎 Clic para adjuntar el comprobante de pago inicial (Obligatorio)
+                      </span>
+                    )}
+                  </label>
+                </div>
               </div>
 
               <div className="bg-indigo-950/20 border border-indigo-500/20 p-2.5 rounded-xl flex items-start gap-2 text-[11px] text-slate-300">
@@ -1543,7 +1647,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={enviandoSolicitud}
+                  disabled={enviandoSolicitud || !formComprobanteUrl}
                   className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl shadow-lg shadow-amber-500/25 transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <Send className="w-3.5 h-3.5" />

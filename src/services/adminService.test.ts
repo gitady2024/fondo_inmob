@@ -3,6 +3,7 @@ import {
   formatFechaCuotaAdmin,
   fetchFondoParticipacionesYCuotas,
   togglePagoCuotaEnSupabase,
+  subirComprobanteCuotaMensual,
   crearYGuardarFondoEnSupabase
 } from './adminService';
 import { PLANTILLAS_PREDEFINIDAS } from './fondoService';
@@ -32,6 +33,21 @@ describe('adminService - Lógica del Backoffice Fiduciario y Supabase', () => {
   it('permite alternar estado de pago de cuota (Optimistic/local fallback)', async () => {
     const toggleRes = await togglePagoCuotaEnSupabase('sim-cuota-1-1', true);
     expect(toggleRes.success).toBe(true);
+  });
+
+  it('exige archivo de comprobante al subir comprobante mensual de socio', async () => {
+    const errRes = await subirComprobanteCuotaMensual('fondo-demo-1', 'sim-cuota-1-4', {
+      url: '',
+      nombre: ''
+    });
+    expect(errRes.success).toBe(false);
+
+    const okRes = await subirComprobanteCuotaMensual('fondo-demo-1', 'sim-cuota-1-4', {
+      url: 'data:image/png;base64,iVBORw0KGgo=',
+      nombre: 'ticket_cuota4.png',
+      referencia: 'TR-4455'
+    });
+    expect(okRes.success).toBe(true);
   });
 
   it('soporta creación y guardado de fondo completo en Supabase o entorno local', async () => {

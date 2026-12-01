@@ -41,7 +41,10 @@ import {
   TrendingUp,
   Users,
   ArrowLeft,
-  ArrowRight
+  ArrowRight,
+  Eye,
+  FileText,
+  X
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -96,6 +99,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [updatingCuotaId, setUpdatingCuotaId] = useState<string | null>(null);
   const [backendStatus, setBackendStatus] = useState<{ online: boolean; checked: boolean }>({ online: false, checked: false });
+  const [cuotaModalComprobante, setCuotaModalComprobante] = useState<AdminCuotaRow | null>(null);
+  const [modalComprobanteUrl, setModalComprobanteUrl] = useState<string>('');
+  const [modalComprobanteNombre, setModalComprobanteNombre] = useState<string>('');
+  const [modalComprobanteRef, setModalComprobanteRef] = useState<string>('');
+  const [cuotaVisor, setCuotaVisor] = useState<{ titulo: string; url: string; nombre: string } | null>(null);
 
   // Verificar estado del Servidor Central AWS Lightsail
   useEffect(() => {
@@ -153,9 +161,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     loadFondoData();
   }, [loadFondoData]);
 
-  // 2. Acción Rápida: Mutation optimista para marcar cuota como Pagado / Pendiente
-  const handleTogglePago = async (cuota: AdminCuotaRow) => {
+  // 2. Acción Rápida: Mutation optimista para marcar cuota como Pagado / Pendiente (exige comprobante)
+  const handleTogglePago = async (
+    cuota: AdminCuotaRow,
+    comprobanteOverride?: { url: string; nombre: string; referencia?: string }
+  ) => {
     const nuevoEstado = !cuota.pagado;
+    if (nuevoEstado && !cuota.comprobante_url && !comprobanteOverride?.url) {
+      setCuotaModalComprobante(cuota);
+      setModalComprobanteUrl('');
+      setModalComprobanteNombre('');
+      setModalComprobanteRef('');
+      return;
+    }
+
     setUpdatingCuotaId(cuota.id);
 
     // Optimistic UI Update inmediato
@@ -166,7 +185,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           ...c,
           pagado: nuevoEstado,
           estado_calculado: (nuevoEstado ? 'pagado' : 'pendiente') as 'pagado' | 'pendiente',
-          fecha_pago: nuevoEstado ? new Date().toISOString() : null
+          fecha_pago: nuevoEstado ? new Date().toISOString() : null,
+          comprobante_url: comprobanteOverride?.url || c.comprobante_url,
+          comprobante_nombre: comprobanteOverride?.nombre || c.comprobante_nombre,
+          comprobante_referencia: comprobanteOverride?.referencia || c.comprobante_referencia,
+          estado_revision: nuevoEstado ? 'aprobado' : 'pendiente'
         };
       }
       return c;
@@ -196,7 +219,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }));
 
     // Persistir mutación en Base Central AWS Lightsail (y respaldo local)
-    const res = await togglePagoCuotaEnSupabase(cuota.id, nuevoEstado, currentFondo.id);
+    const res = await togglePagoCuotaEnSupabase(cuota.id, nuevoEstado, currentFondo.id, comprobanteOverride);
     setUpdatingCuotaId(null);
 
     if (res.success) {
@@ -744,6 +767,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <th className="py-3.5 px-4">Monto a Pagar</th>
                   <th className="py-3.5 px-4">Vencimiento</th>
                   <th className="py-3.5 px-4">Estado</th>
+                  <th className="py-3.5 px-4">Comprobante</th>
                   <th className="py-3.5 px-4 sm:px-6 text-right">Acción Rápida (1-Clic)</th>
                 </tr>
               </thead>
@@ -751,14 +775,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <tbody className="divide-y divide-slate-800/60 font-medium">
                 {isLoadingCuotas ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400">
+                    <td colSpan={7} className="py-12 text-center text-slate-400">
                       <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-400 mb-2" />
                       <span>Cargando datos de cobranzas en Supabase...</span>
                     </td>
                   </tr>
                 ) : cuotasFiltradas.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400">
+                    <td colSpan={7} className="py-12 text-center text-slate-400">
                       No se encontraron cuotas para los filtros seleccionados.
                     </td>
                   </tr>
@@ -809,6 +833,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <CheckCircle2 className="w-3 h-3" />
                               <span>Pagado</span>
                             </span>
+                          ) : cuota.estado_revision === 'en_revision' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                              <Clock className="w-3 h-3" />
+                              <span>En Revisión</span>
+                            </span>
                           ) : cuota.estado_calculado === 'vencido' ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
                               <AlertTriangle className="w-3 h-3" />
@@ -819,6 +848,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <Clock className="w-3 h-3" />
                               <span>Pendiente</span>
                             </span>
+                          )}
+                        </td>
+
+                        {/* Comprobante */}
+                        <td className="py-3.5 px-4">
+                          {cuota.comprobante_url ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCuotaVisor({
+                                  titulo: `Comprobante Cuota #${cuota.nro_mes} - ${cuota.socio_nombre}`,
+                                  url: cuota.comprobante_url!,
+                                  nombre: cuota.comprobante_nombre || `comprobante_cuota_${cuota.nro_mes}.pdf`
+                                })
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Ver</span>
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-slate-500 italic">Sin adjunto</span>
                           )}
                         </td>
 
@@ -1003,6 +1054,144 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           healthData={healthData}
           onShowToast={onShowToast}
         />
+      )}
+
+      {/* MODAL OBLIGATORIO: ADJUNTAR COMPROBANTE AL MARCAR PAGO */}
+      {cuotaModalComprobante && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-emerald-400" />
+                  <span>Comprobante Obligatorio de Pago</span>
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  {cuotaModalComprobante.socio_nombre} • Cuota #{cuotaModalComprobante.nro_mes} ({formatMonedaARS(cuotaModalComprobante.monto)})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCuotaModalComprobante(null)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Referencia / N° de Operación (Opcional)
+                </label>
+                <input
+                  type="text"
+                  value={modalComprobanteRef}
+                  onChange={(e) => setModalComprobanteRef(e.target.value)}
+                  placeholder="Ej: TR-20261201-445"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Archivo del Comprobante (PDF o Imagen) <span className="text-rose-400">*</span>
+                </label>
+                <label className="block border-2 border-dashed border-emerald-500/40 hover:border-emerald-400 rounded-xl p-4 text-center cursor-pointer bg-slate-950/70 transition">
+                  <input
+                    type="file"
+                    accept="application/pdf,image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 5 * 1024 * 1024) {
+                        onShowToast('❌ El archivo no puede superar los 5 MB.');
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        setModalComprobanteUrl(String(reader.result || ''));
+                        setModalComprobanteNombre(file.name);
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                  {modalComprobanteUrl ? (
+                    <span className="text-xs font-bold text-emerald-300 block truncate">
+                      ✅ {modalComprobanteNombre} (Clic para cambiar)
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-amber-300 block">
+                      📎 Clic para adjuntar el comprobante de pago (Obligatorio)
+                    </span>
+                  )}
+                </label>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setCuotaModalComprobante(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={!modalComprobanteUrl}
+                onClick={async () => {
+                  const target = cuotaModalComprobante;
+                  const payload = {
+                    url: modalComprobanteUrl,
+                    nombre: modalComprobanteNombre,
+                    referencia: modalComprobanteRef.trim()
+                  };
+                  setCuotaModalComprobante(null);
+                  await handleTogglePago(target, payload);
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+              >
+                Aprobar y Marcar Pagado
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL VISOR DE COMPROBANTE DE CUOTA */}
+      {cuotaVisor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <h3 className="text-sm font-bold text-white truncate">{cuotaVisor.titulo}</h3>
+              <div className="flex items-center gap-2">
+                <a
+                  href={cuotaVisor.url}
+                  download={cuotaVisor.nombre}
+                  className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                >
+                  Descargar
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setCuotaVisor(null)}
+                  className="text-slate-400 hover:text-white p-1 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="max-h-[70vh] overflow-auto bg-slate-950 rounded-xl p-2 flex items-center justify-center">
+              {cuotaVisor.url.startsWith('data:application/pdf') ? (
+                <iframe src={cuotaVisor.url} title={cuotaVisor.nombre} className="w-full h-[65vh] rounded-lg" />
+              ) : (
+                <img src={cuotaVisor.url} alt={cuotaVisor.nombre} className="max-h-[65vh] object-contain rounded-lg" />
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

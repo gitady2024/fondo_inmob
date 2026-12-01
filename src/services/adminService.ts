@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import type { ParametrosFondoState, GastosConfigState, CesionConfigState, AdelantoConfigState, AjusteCuota } from '../types/fondo';
-import { apiGetCuotasEstado, apiToggleCuotaPago, type CuotaEstadoPersistido } from './apiClient';
+import { apiGetCuotasEstado, apiToggleCuotaPago, apiSubirComprobanteCuota, type CuotaEstadoPersistido } from './apiClient';
 
 const CUOTAS_LOCAL_KEY_PREFIX = 'fondo_inmobil_cuotas_pagos_';
 
@@ -18,7 +18,14 @@ const setCuotaLocalEstado = (fondoId: string, cuotaId: string, estado: CuotaEsta
   if (typeof window === 'undefined') return;
   try {
     const map = getCuotasLocalMap(fondoId);
-    map[cuotaId] = estado;
+    const prev = map[cuotaId] || {};
+    map[cuotaId] = {
+      ...prev,
+      ...estado,
+      comprobanteUrl: estado.comprobanteUrl !== undefined ? estado.comprobanteUrl : prev.comprobanteUrl,
+      comprobanteNombre: estado.comprobanteNombre !== undefined ? estado.comprobanteNombre : prev.comprobanteNombre,
+      comprobanteReferencia: estado.comprobanteReferencia !== undefined ? estado.comprobanteReferencia : prev.comprobanteReferencia
+    };
     localStorage.setItem(`${CUOTAS_LOCAL_KEY_PREFIX}${fondoId}`, JSON.stringify(map));
   } catch {}
 };
@@ -36,6 +43,10 @@ export interface AdminCuotaRow {
   fecha_vencimiento: string;
   fecha_pago?: string | null;
   estado_calculado: 'pagado' | 'vencido' | 'pendiente';
+  comprobante_url?: string | null;
+  comprobante_nombre?: string | null;
+  comprobante_referencia?: string | null;
+  estado_revision?: 'pendiente' | 'en_revision' | 'aprobado';
 }
 
 export interface AdminFondoHealth {
@@ -186,7 +197,11 @@ export const fetchFondoParticipacionesYCuotas = async (
         ...c,
         pagado,
         fecha_pago: pagado ? (ov.fecha_pago || c.fecha_pago || new Date().toISOString()) : null,
-        estado_calculado
+        estado_calculado,
+        comprobante_url: ov.comprobanteUrl || null,
+        comprobante_nombre: ov.comprobanteNombre || null,
+        comprobante_referencia: ov.comprobanteReferencia || null,
+        estado_revision: ov.estadoRevision || (pagado ? 'aprobado' : 'pendiente')
       };
     });
     return {
@@ -199,19 +214,57 @@ export const fetchFondoParticipacionesYCuotas = async (
 };
 
 /**
+ * 2.1. Adjuntar comprobante de pago mensual desde el Portal del Socio (estado: en_revision)
+ */
+export const subirComprobanteCuotaMensual = async (
+  fondoId: string,
+  cuotaId: string,
+  comprobante: { url: string; nombre: string; referencia?: string }
+): Promise<{ success: boolean; error?: string }> => {
+  if (!comprobante.url || !comprobante.url.trim()) {
+    return { success: false, error: 'Es obligatorio adjuntar el archivo del comprobante de pago.' };
+  }
+
+  setCuotaLocalEstado(fondoId, cuotaId, {
+    pagado: false,
+    comprobanteUrl: comprobante.url,
+    comprobanteNombre: comprobante.nombre,
+    comprobanteReferencia: comprobante.referencia || '',
+    estadoRevision: 'en_revision',
+    updatedAt: new Date().toISOString()
+  });
+
+  try {
+    await apiSubirComprobanteCuota(fondoId, cuotaId, comprobante);
+  } catch {
+    // Mantiene respaldo local si hay desconexión momentánea
+  }
+
+  return { success: true };
+};
+
+/**
  * 3. Actualizar estado de pago de una cuota en Base Central AWS Lightsail (y respaldo local)
  */
 export const togglePagoCuotaEnSupabase = async (
   cuotaId: string,
   nuevoEstado: boolean,
-  fondoId: string = 'default'
+  fondoId: string = 'default',
+  comprobante?: { url?: string; nombre?: string; referencia?: string }
 ): Promise<{ success: boolean; error?: string }> => {
   const fechaPago = nuevoEstado ? new Date().toISOString() : null;
-  setCuotaLocalEstado(fondoId, cuotaId, { pagado: nuevoEstado, fecha_pago: fechaPago });
+  setCuotaLocalEstado(fondoId, cuotaId, {
+    pagado: nuevoEstado,
+    fecha_pago: fechaPago,
+    ...(comprobante?.url ? { comprobanteUrl: comprobante.url } : {}),
+    ...(comprobante?.nombre ? { comprobanteNombre: comprobante.nombre } : {}),
+    ...(comprobante?.referencia ? { comprobanteReferencia: comprobante.referencia } : {}),
+    estadoRevision: nuevoEstado ? 'aprobado' : 'pendiente'
+  });
 
   // Sincronizar con Base Central AWS Lightsail
   try {
-    await apiToggleCuotaPago(fondoId, cuotaId, nuevoEstado, fechaPago);
+    await apiToggleCuotaPago(fondoId, cuotaId, nuevoEstado, fechaPago, comprobante);
   } catch {
     // Mantiene respaldo local si hay desconexión momentánea
   }

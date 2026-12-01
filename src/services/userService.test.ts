@@ -274,7 +274,7 @@ describe('userService - Gestión de Cuentas y Accesos de Usuarios', () => {
         role: 'socio'
       });
 
-      const res = enviarSolicitudSocio('user-postulante', {
+      const resSinComprobante = enviarSolicitudSocio('user-postulante', {
         nombre: 'Postulante Fiduciario Completo',
         dni: '35.123.456',
         domicilio: 'Av. Libertador 4500, San Juan',
@@ -284,9 +284,25 @@ describe('userService - Gestión de Cuentas y Accesos de Usuarios', () => {
         obraAsignadaNombre: 'Family Homes La Lucía',
         comprobanteReferencia: 'TR-10000-USD-5544'
       });
+      expect(resSinComprobante.success).toBe(false);
+      expect(resSinComprobante.error).toContain('comprobante');
+
+      const res = enviarSolicitudSocio('user-postulante', {
+        nombre: 'Postulante Fiduciario Completo',
+        dni: '35.123.456',
+        domicilio: 'Av. Libertador 4500, San Juan',
+        garantiaTipo: 'Recibo de Sueldo',
+        garantiaDetalle: 'Empresa Constructora SA',
+        pagoInicialMonto: 10000,
+        obraAsignadaNombre: 'Family Homes La Lucía',
+        comprobanteReferencia: 'TR-10000-USD-5544',
+        pagoInicialComprobanteUrl: 'data:application/pdf;base64,JVBERi0xLjQK',
+        pagoInicialComprobanteNombre: 'comprobante_inicial.pdf'
+      });
 
       expect(res.success).toBe(true);
       expect(res.usuario?.estadoSocio).toBe('pendiente_aprobacion');
+      expect(res.usuario?.pagoInicialComprobanteNombre).toBe('comprobante_inicial.pdf');
       expect(res.usuario?.dni).toBe('35.123.456');
       expect(res.usuario?.pagoInicialMonto).toBe(10000);
 
