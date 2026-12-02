@@ -14,6 +14,7 @@ const {
   construirTextoCuotaVencida,
   construirTextoPrevio10Dias
 } = require('./alertasEngine.cjs');
+const { emitirYEnviarReciboProvisorio } = require('./recibosEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -145,7 +146,8 @@ const INITIAL_DATABASE = {
   preinscripciones: [],
   cuotasPagos: {},
   alertasEnviadas: [],
-  sociosPadron: {}
+  sociosPadron: {},
+  recibosEmitidos: []
 };
 
 // =========================================================================
@@ -426,9 +428,28 @@ const server = http.createServer(async (req, res) => {
         ...updates,
         updatedAt: new Date().toISOString()
       };
+
+      let reciboEmitido = null;
+      if (updates.pagoInicialComprobanteUrl) {
+        const u = DB.usuarios[index];
+        reciboEmitido = await emitirYEnviarReciboProvisorio(DB, {
+          tipoPago: 'pago_inicial',
+          fondoId: u.obraAsignadaId || (DB.fondos && DB.fondos[0]?.id) || 'default',
+          socioId: u.socioId || 1,
+          socioNombre: u.nombre,
+          socioEmail: u.email,
+          monto: Number(u.pagoInicialMonto) || 10000,
+          moneda: 'USD',
+          comprobanteNombre: u.pagoInicialComprobanteNombre || 'comprobante_pago_inicial',
+          comprobanteReferencia: u.pagoInicialComprobanteRef || '',
+          comprobanteUrl: updates.pagoInicialComprobanteUrl,
+          origenCarga: 'socio'
+        });
+      }
+
       saveDatabaseAtomic(DB);
 
-      const safeUser = { ...DB.usuarios[index] };
+      const safeUser = { ...DB.usuarios[index], ...(reciboEmitido ? { reciboEmitido } : {}) };
       delete safeUser.passwordHash;
       return sendJson(res, 200, safeUser);
     }
@@ -560,7 +581,9 @@ const server = http.createServer(async (req, res) => {
         comprobanteUrl,
         comprobanteNombre,
         comprobanteReferencia,
-        estadoRevision
+        estadoRevision,
+        monto,
+        origenCarga
       } = body;
       if (!DB.cuotasPagos) DB.cuotasPagos = {};
       if (!DB.cuotasPagos[fondoId]) DB.cuotasPagos[fondoId] = {};
@@ -578,8 +601,32 @@ const server = http.createServer(async (req, res) => {
         estadoRevision: estadoRevision || (nextPagado ? 'aprobado' : prev.estadoRevision || 'pendiente'),
         updatedAt: new Date().toISOString()
       };
+
+      // Si se cargó un comprobante de pago (por el socio o por la gestión fiduciaria), emitir y enviar recibo provisorio automático
+      let reciboEmitido = null;
+      if (comprobanteUrl) {
+        const match = cuotaId.match(/sim-cuota-(\d+)-(\d+)/);
+        const socioNum = Number(body.socioId || (match ? match[1] : 1));
+        const nroCuotaNum = Number(body.nroCuota || (match ? match[2] : 1));
+        reciboEmitido = await emitirYEnviarReciboProvisorio(DB, {
+          tipoPago: 'cuota_mensual',
+          fondoId,
+          cuotaId,
+          nroCuota: nroCuotaNum,
+          socioId: socioNum,
+          socioNombre: body.socioNombre,
+          socioEmail: body.socioEmail,
+          monto: Number(monto) || 1354000,
+          moneda: 'ARS',
+          comprobanteNombre: comprobanteNombre || 'comprobante_cuota',
+          comprobanteReferencia: comprobanteReferencia || '',
+          comprobanteUrl,
+          origenCarga: origenCarga || (nextPagado ? 'admin' : 'socio')
+        });
+      }
+
       saveDatabaseAtomic(DB);
-      return sendJson(res, 200, { cuotaId, ...DB.cuotasPagos[fondoId][cuotaId] });
+      return sendJson(res, 200, { cuotaId, ...DB.cuotasPagos[fondoId][cuotaId], reciboEmitido });
     }
 
     // -----------------------------------------------------------------------
@@ -602,8 +649,38 @@ const server = http.createServer(async (req, res) => {
       } else {
         list.push(socio);
       }
+
+      let reciboEmitido = null;
+      if (socio.comprobantePagoUrl) {
+        reciboEmitido = await emitirYEnviarReciboProvisorio(DB, {
+          tipoPago: 'pago_inicial',
+          fondoId,
+          socioId: Number(socio.numeroSocio) || 1,
+          socioNombre: socio.nombreCompleto,
+          socioEmail: socio.email,
+          socioUnidad: socio.unidadDepto,
+          monto: Number(socio.montoPagoInicial) || 0,
+          moneda: 'USD',
+          comprobanteNombre: socio.comprobantePagoNombre || 'comprobante_pago_inicial',
+          comprobanteUrl: socio.comprobantePagoUrl,
+          origenCarga: 'admin'
+        });
+      }
+
       saveDatabaseAtomic(DB);
-      return sendJson(res, 200, socio);
+      return sendJson(res, 200, { ...socio, ...(reciboEmitido ? { reciboEmitido } : {}) });
+    }
+
+    // -----------------------------------------------------------------------
+    // RECIBOS DE PAGO PROVISORIOS (NO OFICIALES)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/recibos' && method === 'GET') {
+      const fondoId = url.searchParams.get('fondoId');
+      const socioId = url.searchParams.get('socioId');
+      let list = DB.recibosEmitidos || [];
+      if (fondoId) list = list.filter((r) => r.fondoId === fondoId);
+      if (socioId) list = list.filter((r) => Number(r.socioId) === Number(socioId));
+      return sendJson(res, 200, list);
     }
 
     if (pathname === '/api/socios-padron/sync' && method === 'PUT') {

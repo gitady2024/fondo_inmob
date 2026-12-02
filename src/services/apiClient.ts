@@ -288,7 +288,16 @@ export async function apiToggleCuotaPago(
   cuotaId: string,
   pagado: boolean,
   fechaPago: string | null,
-  comprobante?: { url?: string; nombre?: string; referencia?: string }
+  comprobante?: {
+    url?: string;
+    nombre?: string;
+    referencia?: string;
+    monto?: number;
+    socioNombre?: string;
+    socioEmail?: string;
+    nroCuota?: number;
+    socioId?: number;
+  }
 ): Promise<boolean> {
   try {
     const res = await fetchWithTimeout(`${API_BASE_URL}/api/cuotas/${encodeURIComponent(cuotaId)}`, {
@@ -301,6 +310,12 @@ export async function apiToggleCuotaPago(
         ...(comprobante?.url ? { comprobanteUrl: comprobante.url } : {}),
         ...(comprobante?.nombre ? { comprobanteNombre: comprobante.nombre } : {}),
         ...(comprobante?.referencia ? { comprobanteReferencia: comprobante.referencia } : {}),
+        ...(comprobante?.monto ? { monto: comprobante.monto } : {}),
+        ...(comprobante?.socioNombre ? { socioNombre: comprobante.socioNombre } : {}),
+        ...(comprobante?.socioEmail ? { socioEmail: comprobante.socioEmail } : {}),
+        ...(comprobante?.nroCuota ? { nroCuota: comprobante.nroCuota } : {}),
+        ...(comprobante?.socioId ? { socioId: comprobante.socioId } : {}),
+        origenCarga: 'admin',
         estadoRevision: pagado ? 'aprobado' : 'pendiente'
       })
     });
@@ -313,7 +328,16 @@ export async function apiToggleCuotaPago(
 export async function apiSubirComprobanteCuota(
   fondoId: string,
   cuotaId: string,
-  comprobante: { url: string; nombre: string; referencia?: string }
+  comprobante: {
+    url: string;
+    nombre: string;
+    referencia?: string;
+    monto?: number;
+    socioNombre?: string;
+    socioEmail?: string;
+    nroCuota?: number;
+    socioId?: number;
+  }
 ): Promise<boolean> {
   try {
     const res = await fetchWithTimeout(`${API_BASE_URL}/api/cuotas/${encodeURIComponent(cuotaId)}`, {
@@ -325,6 +349,12 @@ export async function apiSubirComprobanteCuota(
         comprobanteUrl: comprobante.url,
         comprobanteNombre: comprobante.nombre,
         comprobanteReferencia: comprobante.referencia || '',
+        ...(comprobante.monto ? { monto: comprobante.monto } : {}),
+        ...(comprobante.socioNombre ? { socioNombre: comprobante.socioNombre } : {}),
+        ...(comprobante.socioEmail ? { socioEmail: comprobante.socioEmail } : {}),
+        ...(comprobante.nroCuota ? { nroCuota: comprobante.nroCuota } : {}),
+        ...(comprobante.socioId ? { socioId: comprobante.socioId } : {}),
+        origenCarga: 'socio',
         estadoRevision: 'en_revision'
       })
     });
@@ -455,5 +485,48 @@ export async function apiSyncSociosPadron(fondoId: string, socios: any[]): Promi
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+
+// =========================================================================
+// RECIBOS DE PAGO PROVISORIOS (NO OFICIALES)
+// =========================================================================
+
+export interface ReciboProvisorioRegistro {
+  id: string;
+  numeroRecibo: string;
+  tipoPago: 'cuota_mensual' | 'pago_inicial';
+  fondoId: string;
+  fondoNombre: string;
+  cuotaId?: string;
+  nroCuota?: number | null;
+  socioId: number;
+  socioNombre: string;
+  socioEmail: string;
+  socioUnidad: string;
+  monto: number;
+  montoTexto: string;
+  concepto: string;
+  comprobanteNombre: string;
+  comprobanteReferencia?: string;
+  origenCarga: 'socio' | 'admin';
+  fechaEmision: string;
+  fechaEmisionTexto: string;
+  estadoEmail: 'enviado' | 'pendiente_smtp' | 'error' | 'sin_email';
+  texto: string;
+}
+
+export async function apiGetRecibos(fondoId?: string, socioId?: number): Promise<ReciboProvisorioRegistro[] | null> {
+  try {
+    const params = new URLSearchParams();
+    if (fondoId) params.set('fondoId', fondoId);
+    if (socioId !== undefined) params.set('socioId', String(socioId));
+    const qs = params.toString();
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/recibos${qs ? `?${qs}` : ''}`, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
   }
 }

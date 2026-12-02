@@ -312,14 +312,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       cantidadMorosos: morososSet.size
     }));
 
+    // Enriquecer datos del socio para emisión automática de recibo provisorio si se adjuntó comprobante
+    let comprobanteConSocio = comprobanteOverride;
+    if (comprobanteOverride?.url) {
+      const numMatch = cuota.socio_unidad.match(/\d+/);
+      const socioNum = numMatch ? Number(numMatch[0]) : 1;
+      const padronMatch = sociosPadronList.find((p) => Number(p.numeroSocio) === socioNum);
+      const userMatch = getUsuariosRegistrados().find(
+        (u) => u.role === 'socio' && Number(u.socioId) === socioNum && u.estadoSocio === 'aprobado'
+      );
+      comprobanteConSocio = {
+        ...comprobanteOverride,
+        monto: cuota.monto,
+        nroCuota: cuota.nro_mes,
+        socioId: socioNum,
+        socioNombre:
+          (padronMatch?.nombreCompleto && !padronMatch.nombreCompleto.startsWith('Inversor Adjudicado')
+            ? padronMatch.nombreCompleto
+            : userMatch?.nombre) || cuota.socio_nombre,
+        socioEmail: padronMatch?.email || userMatch?.email || ''
+      };
+    }
+
     // Persistir mutación en Base Central AWS Lightsail (y respaldo local)
-    const res = await togglePagoCuotaEnSupabase(cuota.id, nuevoEstado, currentFondo.id, comprobanteOverride);
+    const res = await togglePagoCuotaEnSupabase(cuota.id, nuevoEstado, currentFondo.id, comprobanteConSocio);
     setUpdatingCuotaId(null);
 
     if (res.success) {
       onShowToast(
         nuevoEstado
-          ? `✅ Cuota #${cuota.nro_mes} de ${cuota.socio_nombre} marcada como cobrada.`
+          ? comprobanteOverride?.url
+            ? `✅ Cuota #${cuota.nro_mes} cobrada y recibo provisorio enviado por email al socio.`
+            : `✅ Cuota #${cuota.nro_mes} de ${cuota.socio_nombre} marcada como cobrada.`
           : `↩️ Cuota #${cuota.nro_mes} de ${cuota.socio_nombre} marcada como pendiente.`
       );
     } else {

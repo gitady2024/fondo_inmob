@@ -219,7 +219,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
         } catch {}
 
         setShowModalAdmision(false);
-        showToast('✅ Solicitud enviada con éxito. Quedó en proceso de verificación por la Administración.');
+        showToast('✅ Solicitud y comprobante enviados. Te enviamos un recibo provisorio por email; en breve recibirás la factura oficial.');
         if (onSolicitudEnviada) {
           onSolicitudEnviada({
             ...user,
@@ -521,7 +521,12 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
       await subirComprobanteCuotaMensual(currentFondo.id, cuotaId, {
         url: pagoComprobanteUrl,
         nombre: pagoComprobanteNombre || `comprobante_cuota_${pagoCuotaSeleccionada}`,
-        referencia: pagoComprobante.trim()
+        referencia: pagoComprobante.trim(),
+        monto: montoTotalPagar,
+        socioNombre: infoNombre.nombreVisible,
+        socioEmail: user.email,
+        nroCuota: pagoCuotaSeleccionada,
+        socioId
       });
 
       await enviarMensaje(
@@ -541,7 +546,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
       setPagoComprobanteNombre('');
       setPagoBanco('');
       setPagoNotas('');
-      showToast(`✓ Comprobante de Cuota #${pagoCuotaSeleccionada} guardado y enviado para validación.`);
+      showToast(`✓ Comprobante de Cuota #${pagoCuotaSeleccionada} recibido. Te enviamos un recibo provisorio por email; en breve recibirás la factura oficial.`);
     } catch (err: any) {
       alert(`Error al enviar el aviso: ${err.message || 'Intente nuevamente'}`);
     } finally {

@@ -219,7 +219,16 @@ export const fetchFondoParticipacionesYCuotas = async (
 export const subirComprobanteCuotaMensual = async (
   fondoId: string,
   cuotaId: string,
-  comprobante: { url: string; nombre: string; referencia?: string }
+  comprobante: {
+    url: string;
+    nombre: string;
+    referencia?: string;
+    monto?: number;
+    socioNombre?: string;
+    socioEmail?: string;
+    nroCuota?: number;
+    socioId?: number;
+  }
 ): Promise<{ success: boolean; error?: string }> => {
   if (!comprobante.url || !comprobante.url.trim()) {
     return { success: false, error: 'Es obligatorio adjuntar el archivo del comprobante de pago.' };
@@ -250,7 +259,16 @@ export const togglePagoCuotaEnSupabase = async (
   cuotaId: string,
   nuevoEstado: boolean,
   fondoId: string = 'default',
-  comprobante?: { url?: string; nombre?: string; referencia?: string }
+  comprobante?: {
+    url?: string;
+    nombre?: string;
+    referencia?: string;
+    monto?: number;
+    socioNombre?: string;
+    socioEmail?: string;
+    nroCuota?: number;
+    socioId?: number;
+  }
 ): Promise<{ success: boolean; error?: string }> => {
   const fechaPago = nuevoEstado ? new Date().toISOString() : null;
   setCuotaLocalEstado(fondoId, cuotaId, {
