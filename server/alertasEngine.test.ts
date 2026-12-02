@@ -65,6 +65,7 @@ describe('alertasEngine - Alertas 10 días antes y Cuotas Vencidas', () => {
     expect(res1.enviadasEmail).toBe(1);
     expect(sentMails[0].to).toBe('juan@test.com');
     expect(sentMails[0].text).toContain('Estimado socio Juan Pérez.');
+    expect(sentMails[0].text).toContain('cuota N° 1 (Enero de 2027)');
     expect(sentMails[0].text).toContain('Family Homes La Lucia vence el día 10/01/2027.');
     expect(sentMails[0].text).toContain('Equipo de Gestion Fiduciaria.');
 
@@ -131,7 +132,8 @@ describe('alertasEngine - Alertas 10 días antes y Cuotas Vencidas', () => {
     expect(res.generadas).toBe(1);
     expect(sentMails.length).toBe(1);
     expect(sentMails[0].to).toBe('maria@test.com');
-    expect(sentMails[0].text).toBe(construirTextoCuotaVencida('María Gómez', 'Family Homes La Lucia'));
-    expect(construirTextoPrevio10Dias('María Gómez', 'Family Homes La Lucia', '2027-01-10')).toContain('10/01/2027');
+    expect(sentMails[0].text).toContain('cuota N° 1 (Enero de 2027)');
+    expect(sentMails[0].text).toBe(construirTextoCuotaVencida('María Gómez', 'Family Homes La Lucia', 1, '2027-01-10'));
+    expect(construirTextoPrevio10Dias('María Gómez', 'Family Homes La Lucia', '2027-01-10', 1)).toContain('10/01/2027');
   });
 });

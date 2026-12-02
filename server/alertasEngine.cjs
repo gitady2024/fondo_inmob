@@ -51,22 +51,49 @@ function diferenciaDiasIso(fechaFuturaIso, fechaBaseIso) {
   return Math.round((a - b) / (24 * 60 * 60 * 1000));
 }
 
-function construirTextoPrevio10Dias(nombreSocio, nombreObra, fechaVtoIso) {
+const MESES_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+
+function obtenerMesAnioTexto(fechaVto) {
+  const str = String(fechaVto || '').trim();
+  // Formato ISO YYYY-MM-DD
+  if (/^\d{4}-\d{2}/.test(str)) {
+    const [y, m] = str.split('-').map(Number);
+    const mesNombre = MESES_ES[(m || 1) - 1] || 'Enero';
+    return `${mesNombre} de ${y}`;
+  }
+  // Formato legible "10 de Marzo, 2027"
+  const match = str.match(/de\s+([A-Za-záéíóúÁÉÍÓÚ]+),?\s+(\d{4})/i);
+  if (match) {
+    return `${match[1]} de ${match[2]}`;
+  }
+  return str;
+}
+
+function construirTextoPrevio10Dias(nombreSocio, nombreObra, fechaVtoIso, nroCuota) {
   const fechaFormateada = formatearFechaDDMMYYYY(fechaVtoIso);
+  const mesAnio = obtenerMesAnioTexto(fechaVtoIso);
+  const detalleCuota = nroCuota ? `cuota N° ${nroCuota} (${mesAnio})` : 'próxima cuota';
   return (
     `Estimado socio ${nombreSocio}.\n` +
     `Esperamos que se encuentre bien.\n` +
-    `Le recordamos que la próxima cuota del Fondo de Inversion Inmobiliario ${nombreObra} vence el día ${fechaFormateada}.\n\n` +
+    `Le recordamos que la ${detalleCuota} del Fondo de Inversion Inmobiliario ${nombreObra} vence el día ${fechaFormateada}.\n\n` +
     `Un gusto saludarle.\n\n` +
     `Equipo de Gestion Fiduciaria.`
   );
 }
 
-function construirTextoCuotaVencida(nombreSocio, nombreObra) {
+function construirTextoCuotaVencida(nombreSocio, nombreObra, nroCuota, fechaVto) {
+  const mesAnio = obtenerMesAnioTexto(fechaVto);
+  const detalleCuota = nroCuota
+    ? `cuota N° ${nroCuota}${mesAnio ? ` (${mesAnio})` : ''}`
+    : 'cuota';
   return (
     `Estimado socio ${nombreSocio}.\n` +
     `Esperamos que se encuentre bien.\n` +
-    `Le recordamos que el pago de la cuota del Fondo de Inversion Inmobiliario ${nombreObra} se encuentra vencido.\n` +
+    `Le recordamos que el pago de la ${detalleCuota} del Fondo de Inversion Inmobiliario ${nombreObra} se encuentra vencido.\n` +
     `Por favor efectúe el pago y suba el comprobante a su cuenta en el sistema, para poder verificarlo.\n` +
     `Evite recargos por mora y la consecuente afectación establecida en el contrato.\n\n` +
     `Un gusto saludarle.\n\n` +
@@ -173,7 +200,7 @@ async function evaluarYEnviarAlertas(DB, options = {}) {
 
         // 1. Alerta 10 días antes del vencimiento (ventana <= 10 días y >= 0, sin duplicar)
         if (diasHastaVto >= 0 && diasHastaVto <= 10 && !yaEnviada('previo_10_dias', fondo.id, socio.socioId, nroCuota)) {
-          const texto = construirTextoPrevio10Dias(socio.nombre, fondo.nombre, fechaVtoIso);
+          const texto = construirTextoPrevio10Dias(socio.nombre, fondo.nombre, fechaVtoIso, nroCuota);
           const asunto = `Recordatorio de Vencimiento Cuota #${nroCuota} - ${fondo.nombre}`;
           const alerta = await despacharAlerta(
             {
@@ -194,7 +221,7 @@ async function evaluarYEnviarAlertas(DB, options = {}) {
 
         // 2. Alerta de cuota vencida (desde las 00:00 hs del día siguiente al vencimiento: diasHastaVto < 0)
         if (diasHastaVto < 0 && !yaEnviada('cuota_vencida', fondo.id, socio.socioId, nroCuota)) {
-          const texto = construirTextoCuotaVencida(socio.nombre, fondo.nombre);
+          const texto = construirTextoCuotaVencida(socio.nombre, fondo.nombre, nroCuota, fechaVtoIso);
           const asunto = `AVISO DE CUOTA VENCIDA #${nroCuota} - ${fondo.nombre}`;
           const alerta = await despacharAlerta(
             {

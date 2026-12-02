@@ -661,8 +661,8 @@ const server = http.createServer(async (req, res) => {
 
       const texto =
         tipo === 'previo_10_dias'
-          ? construirTextoPrevio10Dias(socioNombre || 'Socio', fondoNombre || 'Inverfondo', fechaVencimiento || '')
-          : construirTextoCuotaVencida(socioNombre || 'Socio', fondoNombre || 'Inverfondo');
+          ? construirTextoPrevio10Dias(socioNombre || 'Socio', fondoNombre || 'Inverfondo', fechaVencimiento || '', nroCuota)
+          : construirTextoCuotaVencida(socioNombre || 'Socio', fondoNombre || 'Inverfondo', nroCuota, fechaVencimiento || '');
       const asunto =
         tipo === 'previo_10_dias'
           ? `Recordatorio de Vencimiento Cuota #${nroCuota || 1} - ${fondoNombre || 'Inverfondo'}`
@@ -748,6 +748,23 @@ server.listen(PORT, '0.0.0.0', () => {
     }
   };
 
+  // Disparo puntual exacto a las 00:00:05 hs (hora Argentina UTC-3) cada día
+  const programarMedianocheArgentina = () => {
+    const ahora = new Date();
+    const argMs = ahora.getTime() - 3 * 60 * 60 * 1000;
+    const argDate = new Date(argMs);
+    const sigMedianocheArgUtcMs =
+      Date.UTC(argDate.getUTCFullYear(), argDate.getUTCMonth(), argDate.getUTCDate() + 1, 0, 0, 5) +
+      3 * 60 * 60 * 1000;
+    const delayMs = Math.max(5000, sigMedianocheArgUtcMs - ahora.getTime());
+
+    setTimeout(async () => {
+      await correrAlertasProgramadas();
+      programarMedianocheArgentina();
+    }, delayMs);
+  };
+
   setTimeout(correrAlertasProgramadas, 5000);
-  setInterval(correrAlertasProgramadas, 30 * 60 * 1000);
+  programarMedianocheArgentina();
+  setInterval(correrAlertasProgramadas, 15 * 60 * 1000);
 });

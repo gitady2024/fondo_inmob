@@ -723,8 +723,8 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
       {/* 5. MODAL DE EDICIÓN / ALTA COMPLETA DEL SOCIO                        */}
       {/* ==================================================================== */}
       {isModalOpen && socioEditando && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-black/80 backdrop-blur-sm overflow-y-auto animate-fade-in">
+          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-[calc(100vw-1rem)] sm:max-w-2xl w-full max-h-[calc(100vh-5rem)] overflow-y-auto shadow-2xl p-4 sm:p-6 space-y-6">
             
             {/* Cabecera del Modal */}
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
@@ -1290,8 +1290,8 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
       {/* 6. MODAL VISOR DE DOCUMENTO (CONTRATO FIRMADO O DNI)                */}
       {/* ==================================================================== */}
       {docVisor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-fade-in">
+          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-[calc(100vw-1rem)] sm:max-w-4xl w-full h-[calc(100vh-5rem)] flex flex-col shadow-2xl overflow-hidden">
             
             {/* Header del Visor */}
             <div className="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">

@@ -1177,8 +1177,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL OBLIGATORIO: ADJUNTAR COMPROBANTE AL MARCAR PAGO */}
       {cuotaModalComprobante && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-slate-950/85 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-[calc(100vw-1rem)] sm:max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
@@ -1281,8 +1281,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL VISOR DE COMPROBANTE DE CUOTA */}
       {cuotaVisor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-3">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-[calc(100vw-1rem)] sm:max-w-2xl w-full p-3.5 sm:p-4 shadow-2xl space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
               <h3 className="text-sm font-bold text-white truncate">{cuotaVisor.titulo}</h3>
               <div className="flex items-center gap-2">
@@ -1315,8 +1315,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL DE SOCIOS IMPAGOS Y MOROSIDAD */}
       {showImpagosModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-          <div className="bg-slate-900 border border-rose-500/40 rounded-2xl max-w-3xl w-full p-5 shadow-2xl space-y-4 max-h-[88vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-slate-900 border border-rose-500/40 rounded-2xl max-w-[calc(100vw-1rem)] sm:max-w-3xl w-full p-3.5 sm:p-5 shadow-2xl space-y-4 max-h-[calc(100vh-5rem)] flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
@@ -1338,13 +1338,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1">
+            <div className="overflow-y-auto overflow-x-auto flex-1">
               {sociosImpagosList.length === 0 ? (
                 <div className="py-10 text-center text-sm text-emerald-400 font-semibold">
                   ✅ No hay socios con cuotas vencidas en esta obra.
                 </div>
               ) : (
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[520px] text-left text-xs">
                   <thead className="bg-slate-950/80 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
                     <tr>
                       <th className="py-2.5 px-3">Socio / Unidad</th>
@@ -1426,8 +1426,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         );
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-            <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-4xl w-full p-5 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+          <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+            <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-[calc(100vw-1rem)] sm:max-w-4xl w-full p-3.5 sm:p-5 shadow-2xl space-y-4 max-h-[calc(100vh-5rem)] flex flex-col">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3 shrink-0">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
@@ -1528,59 +1528,89 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="overflow-y-auto flex-1">
-                <table className="w-full text-left text-xs">
+              <div className="overflow-y-auto overflow-x-auto flex-1">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead className="bg-slate-950/80 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800 sticky top-0">
                     <tr>
                       <th className="py-2.5 px-3">Cuota</th>
                       <th className="py-2.5 px-3">Vencimiento</th>
                       <th className="py-2.5 px-3">Monto</th>
                       <th className="py-2.5 px-3">Estado</th>
+                      <th className="py-2.5 px-3">Aviso Email</th>
                       <th className="py-2.5 px-3">Fecha Pago</th>
                       <th className="py-2.5 px-3 text-right">Comprobante</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">
-                    {movimientos.map((m) => (
-                      <tr key={m.id} className="hover:bg-slate-800/30">
-                        <td className="py-2.5 px-3 font-mono font-bold text-white">Cuota #{m.nro_mes}</td>
-                        <td className="py-2.5 px-3 text-slate-300">{m.fecha_vencimiento}</td>
-                        <td className="py-2.5 px-3 font-bold text-white">{formatMonedaARS(m.monto)}</td>
-                        <td className="py-2.5 px-3">
-                          {m.pagado ? (
-                            <span className="text-emerald-400 font-bold">✅ Pagado</span>
-                          ) : m.estado_revision === 'en_revision' ? (
-                            <span className="text-sky-300 font-bold">🔎 En Revisión</span>
-                          ) : m.estado_calculado === 'vencido' ? (
-                            <span className="text-rose-400 font-bold">⚠️ Vencida</span>
-                          ) : (
-                            <span className="text-amber-300 font-bold">⏳ Pendiente</span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-400 font-mono text-[11px]">
-                          {m.fecha_pago ? String(m.fecha_pago).slice(0, 10) : '-'}
-                        </td>
-                        <td className="py-2.5 px-3 text-right">
-                          {m.comprobante_url ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCuotaVisor({
-                                  titulo: `Comprobante Cuota #${m.nro_mes} - ${fichaSocioHistorica.socioNombre}`,
-                                  url: m.comprobante_url!,
-                                  nombre: m.comprobante_nombre || `comprobante_${m.nro_mes}.pdf`
-                                })
-                              }
-                              className="px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 text-[11px] font-bold cursor-pointer"
-                            >
-                              Ver
-                            </button>
-                          ) : (
-                            <span className="text-[11px] text-slate-600">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    {movimientos.map((m) => {
+                      const alertaCuota = alertasData.alertas.find(
+                        (a) =>
+                          a.estadoEmail === 'enviado' &&
+                          a.fondoId === currentFondo.id &&
+                          Number(a.socioId) === Number(fichaSocioHistorica.socioNum) &&
+                          Number(a.nroCuota) === Number(m.nro_mes)
+                      );
+                      return (
+                        <tr key={m.id} className="hover:bg-slate-800/30">
+                          <td className="py-2.5 px-3 font-mono font-bold text-white">Cuota #{m.nro_mes}</td>
+                          <td className="py-2.5 px-3 text-slate-300">{m.fecha_vencimiento}</td>
+                          <td className="py-2.5 px-3 font-bold text-white">{formatMonedaARS(m.monto)}</td>
+                          <td className="py-2.5 px-3">
+                            {m.pagado ? (
+                              <span className="text-emerald-400 font-bold">✅ Pagado</span>
+                            ) : m.estado_revision === 'en_revision' ? (
+                              <span className="text-sky-300 font-bold">🔎 En Revisión</span>
+                            ) : m.estado_calculado === 'vencido' ? (
+                              <span className="text-rose-400 font-bold">⚠️ Vencida</span>
+                            ) : (
+                              <span className="text-amber-300 font-bold">⏳ Pendiente</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {alertaCuota ? (
+                              <div className="inline-flex flex-col">
+                                <span className="text-[11px] font-bold text-emerald-300">
+                                  ✓ Enviado ({alertaCuota.tipo === 'cuota_vencida' ? 'Mora' : 'Previo 10d'})
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  {new Date(alertaCuota.fechaEnvio).toLocaleString('es-AR', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] text-slate-600">—</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-400 font-mono text-[11px]">
+                            {m.fecha_pago ? String(m.fecha_pago).slice(0, 10) : '-'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            {m.comprobante_url ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCuotaVisor({
+                                    titulo: `Comprobante Cuota #${m.nro_mes} - ${fichaSocioHistorica.socioNombre}`,
+                                    url: m.comprobante_url!,
+                                    nombre: m.comprobante_nombre || `comprobante_${m.nro_mes}.pdf`
+                                  })
+                                }
+                                className="px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 text-[11px] font-bold cursor-pointer"
+                              >
+                                Ver
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-slate-600">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1591,8 +1621,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL PANEL DE ALERTAS AUTOMÁTICAS POR EMAIL */}
       {showAlertasModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-3xl w-full p-5 shadow-2xl space-y-4 max-h-[88vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-[calc(100vw-1rem)] sm:max-w-3xl w-full p-3.5 sm:p-5 shadow-2xl space-y-4 max-h-[calc(100vh-5rem)] flex flex-col">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3 shrink-0">
               <div>
                 <h3 className="text-base font-extrabold text-white flex items-center gap-2">
