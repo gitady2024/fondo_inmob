@@ -144,7 +144,8 @@ const INITIAL_DATABASE = {
   mensajes: [],
   preinscripciones: [],
   cuotasPagos: {},
-  alertasEnviadas: []
+  alertasEnviadas: [],
+  sociosPadron: {}
 };
 
 // =========================================================================
@@ -579,6 +580,38 @@ const server = http.createServer(async (req, res) => {
       };
       saveDatabaseAtomic(DB);
       return sendJson(res, 200, { cuotaId, ...DB.cuotasPagos[fondoId][cuotaId] });
+    }
+
+    // -----------------------------------------------------------------------
+    // PADRÓN FIDUCIARIO DE SOCIOS POR OBRA
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/socios-padron' && method === 'GET') {
+      const fondoId = url.searchParams.get('fondoId') || 'default';
+      return sendJson(res, 200, (DB.sociosPadron && DB.sociosPadron[fondoId]) || []);
+    }
+
+    if (pathname === '/api/socios-padron' && method === 'POST') {
+      const socio = await parseJsonBody(req);
+      const fondoId = socio.fondoId || 'default';
+      if (!DB.sociosPadron) DB.sociosPadron = {};
+      if (!DB.sociosPadron[fondoId]) DB.sociosPadron[fondoId] = [];
+      const list = DB.sociosPadron[fondoId];
+      const idx = list.findIndex((s) => s.id === socio.id || Number(s.numeroSocio) === Number(socio.numeroSocio));
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...socio };
+      } else {
+        list.push(socio);
+      }
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, socio);
+    }
+
+    if (pathname === '/api/socios-padron/sync' && method === 'PUT') {
+      const { fondoId = 'default', socios = [] } = await parseJsonBody(req);
+      if (!DB.sociosPadron) DB.sociosPadron = {};
+      DB.sociosPadron[fondoId] = Array.isArray(socios) ? socios : [];
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, { success: true, count: DB.sociosPadron[fondoId].length });
     }
 
     // -----------------------------------------------------------------------

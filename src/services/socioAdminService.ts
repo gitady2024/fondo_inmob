@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import type { SocioFiduciario, ResumenSociosFondo } from '../types/socio';
+import { apiGetSociosPadron, apiSaveSocioPadron, apiSyncSociosPadron } from './apiClient';
 
 const SOCIOS_STORAGE_PREFIX = 'fondo_inmobil_socios_';
 
@@ -45,6 +46,29 @@ export const getSociosPorFondo = async (
       console.warn('Error leyendo socios de localStorage:', e);
     }
   }
+
+  // Sincronización con Base Central AWS Lightsail
+  try {
+    const remoteList = await apiGetSociosPadron(fondoId);
+    if (remoteList && remoteList.length > 0) {
+      const mergedMap = new Map<number, SocioFiduciario>();
+      remoteList.forEach((r: SocioFiduciario) => mergedMap.set(r.numeroSocio, r));
+      listLocal.forEach((l) => {
+        const remote = mergedMap.get(l.numeroSocio);
+        // Conservar el registro que tenga más datos completos o sea más reciente
+        if (!remote || (l.updatedAt > (remote.updatedAt || '')) || (l.email && !remote.email)) {
+          mergedMap.set(l.numeroSocio, l);
+        }
+      });
+      listLocal = Array.from(mergedMap.values()).sort((a, b) => a.numeroSocio - b.numeroSocio);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(getSociosStorageKey(fondoId), JSON.stringify(listLocal));
+      }
+    } else if (listLocal.some((l) => l.email || (l.nombreCompleto && !l.nombreCompleto.startsWith('Inversor Adjudicado')))) {
+      // Subir padrón local existente al servidor central si aún no estaba en AWS
+      apiSyncSociosPadron(fondoId, listLocal).catch(() => {});
+    }
+  } catch {}
 
   // Si Supabase está configurado y el ID es un UUID real de base de datos
   if (isSupabaseConfigured() && isValidUUID(fondoId)) {
@@ -157,6 +181,11 @@ export const guardarSocio = async (
       console.warn('Error guardando socio en localStorage:', e);
     }
   }
+
+  // 1.5 Sincronizar con Base Central AWS Lightsail
+  try {
+    apiSaveSocioPadron(socioActualizado).catch(() => {});
+  } catch {}
 
   // 2. Sincronizar en Supabase si está disponible y los IDs son válidos
   if (isSupabaseConfigured() && isValidUUID(socio.fondoId)) {

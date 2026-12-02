@@ -118,13 +118,42 @@ async function evaluarYEnviarAlertas(DB, options = {}) {
     const totalCuotas = Number(fondo.params?.cantidadCuotas) || 36;
     const pagosMap = (DB.cuotasPagos && DB.cuotasPagos[fondo.id]) || {};
 
-    const sociosDeEstaObra = sociosAprobados.filter((u) => {
-      if (u.obraAsignadaId) return u.obraAsignadaId === fondo.id;
-      if (u.obraAsignadaNombre) {
-        return u.obraAsignadaNombre.trim().toLowerCase() === String(fondo.nombre || '').trim().toLowerCase();
+    const sociosPadronObra = (DB.sociosPadron && DB.sociosPadron[fondo.id]) || [];
+    const sociosPorNumero = new Map();
+
+    // 1) Socios aprobados desde cuentas de usuario
+    for (const u of sociosAprobados) {
+      const pertenece = u.obraAsignadaId
+        ? u.obraAsignadaId === fondo.id
+        : u.obraAsignadaNombre
+        ? u.obraAsignadaNombre.trim().toLowerCase() === String(fondo.nombre || '').trim().toLowerCase()
+        : fondos.length === 1 || fondo.id === 'default' || fondo.id === 'fondo-la-lucia-36';
+      if (pertenece && u.socioId) {
+        sociosPorNumero.set(Number(u.socioId), {
+          socioId: Number(u.socioId),
+          nombre: u.nombre,
+          email: u.email
+        });
       }
-      return fondos.length === 1 || fondo.id === 'default' || fondo.id === 'fondo-la-lucia-36';
-    });
+    }
+
+    // 2) Enriquecer / incluir socios cargados en Gestión de Socios (Padrón Fiduciario) con email
+    for (const p of sociosPadronObra) {
+      const num = Number(p.numeroSocio);
+      if (!num) continue;
+      const prev = sociosPorNumero.get(num);
+      const emailPadron = (p.email || '').trim();
+      const nombrePadron = (p.nombreCompleto || '').trim();
+      if (emailPadron || prev) {
+        sociosPorNumero.set(num, {
+          socioId: num,
+          nombre: nombrePadron && !nombrePadron.startsWith('Inversor Adjudicado') ? nombrePadron : (prev?.nombre || nombrePadron || `Socio D${num}`),
+          email: emailPadron || prev?.email || ''
+        });
+      }
+    }
+
+    const sociosDeEstaObra = Array.from(sociosPorNumero.values()).filter((s) => Boolean(s.email));
 
     for (const socio of sociosDeEstaObra) {
       for (let nroCuota = 1; nroCuota <= totalCuotas; nroCuota++) {

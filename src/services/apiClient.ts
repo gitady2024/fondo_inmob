@@ -412,3 +412,46 @@ export async function apiEnviarAlertaManual(payload: {
     return null;
   }
 }
+
+
+// =========================================================================
+// PADRÓN FIDUCIARIO DE SOCIOS POR OBRA
+// =========================================================================
+
+export async function apiGetSociosPadron(fondoId: string): Promise<any[] | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/socios-padron?fondoId=${encodeURIComponent(fondoId)}`, {
+      method: 'GET'
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiSaveSocioPadron(socio: any): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/socios-padron`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(socio)
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function apiSyncSociosPadron(fondoId: string, socios: any[]): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/socios-padron/sync`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fondoId, socios })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

@@ -16,6 +16,8 @@ import { InformesAdmin } from './InformesAdmin';
 import type { DatosNegocioProyecto } from '../types/fondo';
 import { checkBackendHealth, apiGetAlertas, apiEjecutarAlertas, apiEnviarAlertaManual, type AlertaEnviadaRegistro } from '../services/apiClient';
 import { getUsuariosRegistrados } from '../services/userService';
+import { getSociosPorFondo } from '../services/socioAdminService';
+import type { SocioFiduciario } from '../types/socio';
 import {
   Shield,
   Building2,
@@ -160,6 +162,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
 
   const [cuotasList, setCuotasList] = useState<AdminCuotaRow[]>([]);
+  const [sociosPadronList, setSociosPadronList] = useState<SocioFiduciario[]>([]);
+
+  useEffect(() => {
+    getSociosPorFondo(
+      currentFondo.id,
+      currentFondo.params.cantidadDeptos,
+      currentFondo.params.costoDepto,
+      currentFondo.anticipos
+    )
+      .then((list) => setSociosPadronList(list))
+      .catch(() => {});
+  }, [currentFondo.id, currentFondo.params.cantidadDeptos, showImpagosModal, activeModule]);
 
   // Agrupación de socios impagos (con al menos una cuota vencida)
   const sociosImpagosList = useMemo(() => {
@@ -183,9 +197,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const key = c.socio_id || c.socio_nombre;
       const numMatch = c.socio_unidad.match(/\d+/);
       const socioNum = numMatch ? Number(numMatch[0]) : 1;
+      const padronMatch = sociosPadronList.find((p) => Number(p.numeroSocio) === socioNum);
       const userMatch = usuarios.find(
         (u) => u.role === 'socio' && Number(u.socioId) === socioNum && u.estadoSocio === 'aprobado'
       );
+      const nombreVisible =
+        padronMatch?.nombreCompleto && !padronMatch.nombreCompleto.startsWith('Inversor Adjudicado')
+          ? padronMatch.nombreCompleto
+          : userMatch?.nombre || padronMatch?.nombreCompleto || c.socio_nombre;
+      const emailVisible = padronMatch?.email || userMatch?.email || '';
+
       const existing = map.get(key);
       if (existing) {
         existing.cuotasVencidas += 1;
@@ -193,9 +214,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       } else {
         map.set(key, {
           socioKey: key,
-          socioNombre: userMatch?.nombre || c.socio_nombre,
+          socioNombre: nombreVisible,
           socioUnidad: c.socio_unidad,
-          socioEmail: userMatch?.email || '',
+          socioEmail: emailVisible,
           socioNum,
           cuotasVencidas: 1,
           montoAdeudado: c.monto,
@@ -205,7 +226,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
 
     return Array.from(map.values()).sort((a, b) => b.montoAdeudado - a.montoAdeudado);
-  }, [cuotasList]);
+  }, [cuotasList, sociosPadronList]);
   const [healthData, setHealthData] = useState<AdminFondoHealth>({
     capitalRecaudado: 0,
     capitalPendiente: 0,
