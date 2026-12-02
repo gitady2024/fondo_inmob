@@ -1427,118 +1427,132 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         return (
           <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
-            <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-[calc(100vw-1rem)] sm:max-w-4xl w-full p-3.5 sm:p-5 shadow-2xl space-y-4 max-h-[calc(100vh-5rem)] flex flex-col">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3 shrink-0">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                    Ficha Histórica de Movimientos • {currentFondo.nombre}
-                  </span>
-                  <h3 className="text-lg font-extrabold text-white">
-                    {fichaSocioHistorica.socioNombre} ({fichaSocioHistorica.socioUnidad})
-                  </h3>
-                  {fichaSocioHistorica.socioEmail && (
-                    <span className="text-xs text-slate-400 font-mono">{fichaSocioHistorica.socioEmail}</span>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {avisoEnviadoReciente && (
-                    <span
-                      className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold flex items-center gap-1"
-                      title={
-                        avisoEnviadoReciente.messageId
-                          ? `Confirmado por Gmail (${avisoEnviadoReciente.messageId})`
-                          : 'Confirmado por servidor SMTP'
-                      }
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>
-                        Aviso enviado {new Date(avisoEnviadoReciente.fechaEnvio).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                      </span>
+            <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-[calc(100vw-1rem)] sm:max-w-5xl w-full p-3.5 sm:p-5 shadow-2xl space-y-4 max-h-[calc(100vh-5rem)] flex flex-col">
+              <div className="flex flex-col gap-3 border-b border-slate-800 pb-3 shrink-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 block">
+                      Ficha Histórica de Movimientos • {currentFondo.nombre}
                     </span>
-                  )}
-                  {fichaSocioHistorica.socioEmail && primeraVencida && (
-                    <button
-                      type="button"
-                      disabled={enviandoAvisoManual || enviadoUltimas24h}
-                      onClick={async () => {
-                        setEnviandoAvisoManual(true);
-                        try {
-                          const res = await apiEnviarAlertaManual({
-                            fondoId: currentFondo.id,
-                            fondoNombre: currentFondo.nombre,
-                            socioId: fichaSocioHistorica.socioNum,
-                            socioNombre: fichaSocioHistorica.socioNombre,
-                            socioEmail: fichaSocioHistorica.socioEmail,
-                            nroCuota: primeraVencida.nro_mes,
-                            fechaVencimiento: primeraVencida.fecha_vencimiento,
-                            tipo: 'cuota_vencida'
-                          });
-                          if (res) {
-                            await cargarAlertas();
-                            if (res.alreadySent) {
-                              onShowToast('ℹ️ Este aviso ya fue enviado en las últimas 24 horas (protección anti-duplicados).');
-                            } else if (res.estadoEmail === 'enviado') {
-                              onShowToast(`📧 Aviso de cuota vencida entregado a Gmail para ${fichaSocioHistorica.socioEmail}`);
-                            } else {
-                              onShowToast('📝 Alerta registrada en sistema (verificá SMTP en AWS).');
-                            }
-                          }
-                        } finally {
-                          setEnviandoAvisoManual(false);
-                        }
-                      }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-                        enviadoUltimas24h
-                          ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
-                          : 'bg-rose-600 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-50'
-                      }`}
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      <span>
-                        {enviandoAvisoManual
-                          ? 'Enviando...'
-                          : enviadoUltimas24h
-                          ? 'Aviso enviado hoy'
-                          : 'Enviar Aviso de Mora'}
-                      </span>
-                    </button>
-                  )}
+                    <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                      {fichaSocioHistorica.socioNombre} ({fichaSocioHistorica.socioUnidad})
+                    </h3>
+                    {fichaSocioHistorica.socioEmail && (
+                      <span className="text-xs text-slate-400 font-mono break-all">{fichaSocioHistorica.socioEmail}</span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setFichaSocioHistorica(null)}
-                    className="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer"
+                    className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer shrink-0"
+                    title="Cerrar ficha"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
+                {(avisoEnviadoReciente || (fichaSocioHistorica.socioEmail && primeraVencida)) && (
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    {avisoEnviadoReciente && (
+                      <span
+                        className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                        title={
+                          avisoEnviadoReciente.messageId
+                            ? `Confirmado por Gmail (${avisoEnviadoReciente.messageId})`
+                            : 'Confirmado por servidor SMTP'
+                        }
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>
+                          Aviso enviado{' '}
+                          {new Date(avisoEnviadoReciente.fechaEnvio).toLocaleString('es-AR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false
+                          })}{' '}
+                          hs
+                        </span>
+                      </span>
+                    )}
+                    {fichaSocioHistorica.socioEmail && primeraVencida && (
+                      <button
+                        type="button"
+                        disabled={enviandoAvisoManual || enviadoUltimas24h}
+                        onClick={async () => {
+                          setEnviandoAvisoManual(true);
+                          try {
+                            const res = await apiEnviarAlertaManual({
+                              fondoId: currentFondo.id,
+                              fondoNombre: currentFondo.nombre,
+                              socioId: fichaSocioHistorica.socioNum,
+                              socioNombre: fichaSocioHistorica.socioNombre,
+                              socioEmail: fichaSocioHistorica.socioEmail,
+                              nroCuota: primeraVencida.nro_mes,
+                              fechaVencimiento: primeraVencida.fecha_vencimiento,
+                              tipo: 'cuota_vencida'
+                            });
+                            if (res) {
+                              await cargarAlertas();
+                              if (res.alreadySent) {
+                                onShowToast('ℹ️ Este aviso ya fue enviado en las últimas 24 horas (protección anti-duplicados).');
+                              } else if (res.estadoEmail === 'enviado') {
+                                onShowToast(`📧 Aviso de cuota vencida entregado a Gmail para ${fichaSocioHistorica.socioEmail}`);
+                              } else {
+                                onShowToast('📝 Alerta registrada en sistema (verificá SMTP en AWS).');
+                              }
+                            }
+                          } finally {
+                            setEnviandoAvisoManual(false);
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition ${
+                          enviadoUltimas24h
+                            ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
+                            : 'bg-rose-600 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-50'
+                        }`}
+                      >
+                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {enviandoAvisoManual
+                            ? 'Enviando...'
+                            : enviadoUltimas24h
+                            ? 'Aviso enviado hoy'
+                            : 'Enviar Aviso de Mora'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
-                <div className="bg-emerald-950/25 border border-emerald-500/30 rounded-xl p-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+                <div className="bg-emerald-950/25 border border-emerald-500/30 rounded-xl p-3 text-center sm:text-left">
                   <span className="text-[10px] font-bold text-emerald-400 uppercase block">Total Abonado</span>
                   <strong className="text-lg font-black text-white">{formatMonedaARS(totalPagado)}</strong>
                 </div>
-                <div className="bg-rose-950/25 border border-rose-500/30 rounded-xl p-3">
+                <div className="bg-rose-950/25 border border-rose-500/30 rounded-xl p-3 text-center sm:text-left">
                   <span className="text-[10px] font-bold text-rose-400 uppercase block">Monto en Mora</span>
                   <strong className="text-lg font-black text-rose-300">{formatMonedaARS(totalVencido)}</strong>
                 </div>
-                <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-center sm:text-left">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Saldo Total Pendiente</span>
                   <strong className="text-lg font-black text-slate-200">{formatMonedaARS(totalPendiente)}</strong>
                 </div>
               </div>
 
               <div className="overflow-y-auto overflow-x-auto flex-1">
-                <table className="w-full min-w-[640px] text-left text-xs">
+                <table className="w-full min-w-[720px] text-left text-xs">
                   <thead className="bg-slate-950/80 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800 sticky top-0">
                     <tr>
-                      <th className="py-2.5 px-3">Cuota</th>
-                      <th className="py-2.5 px-3">Vencimiento</th>
-                      <th className="py-2.5 px-3">Monto</th>
-                      <th className="py-2.5 px-3">Estado</th>
-                      <th className="py-2.5 px-3">Aviso Email</th>
-                      <th className="py-2.5 px-3">Fecha Pago</th>
-                      <th className="py-2.5 px-3 text-right">Comprobante</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Cuota</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Vencimiento</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Monto</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Estado</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Aviso Email</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Fecha Pago</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Comprobante</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">
@@ -1552,41 +1566,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       );
                       return (
                         <tr key={m.id} className="hover:bg-slate-800/30">
-                          <td className="py-2.5 px-3 font-mono font-bold text-white">Cuota #{m.nro_mes}</td>
-                          <td className="py-2.5 px-3 text-slate-300">{m.fecha_vencimiento}</td>
-                          <td className="py-2.5 px-3 font-bold text-white">{formatMonedaARS(m.monto)}</td>
-                          <td className="py-2.5 px-3">
+                          <td className="py-2.5 px-3 font-mono font-bold text-white whitespace-nowrap">Cuota #{m.nro_mes}</td>
+                          <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">{m.fecha_vencimiento}</td>
+                          <td className="py-2.5 px-3 font-bold text-white whitespace-nowrap">{formatMonedaARS(m.monto)}</td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
                             {m.pagado ? (
-                              <span className="text-emerald-400 font-bold">✅ Pagado</span>
+                              <span className="inline-flex items-center gap-1 text-emerald-400 font-bold whitespace-nowrap">✅ Pagado</span>
                             ) : m.estado_revision === 'en_revision' ? (
-                              <span className="text-sky-300 font-bold">🔎 En Revisión</span>
+                              <span className="inline-flex items-center gap-1 text-sky-300 font-bold whitespace-nowrap">🔎 En Revisión</span>
                             ) : m.estado_calculado === 'vencido' ? (
-                              <span className="text-rose-400 font-bold">⚠️ Vencida</span>
+                              <span className="inline-flex items-center gap-1 text-rose-400 font-bold whitespace-nowrap">⚠️ Vencida</span>
                             ) : (
-                              <span className="text-amber-300 font-bold">⏳ Pendiente</span>
+                              <span className="inline-flex items-center gap-1 text-amber-300 font-bold whitespace-nowrap">⏳ Pendiente</span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3">
+                          <td className="py-2.5 px-3 whitespace-nowrap">
                             {alertaCuota ? (
-                              <div className="inline-flex flex-col">
-                                <span className="text-[11px] font-bold text-emerald-300">
+                              <div className="inline-flex flex-col whitespace-nowrap">
+                                <span className="text-[11px] font-bold text-emerald-300 whitespace-nowrap">
                                   ✓ Enviado ({alertaCuota.tipo === 'cuota_vencida' ? 'Mora' : 'Previo 10d'})
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-mono">
+                                <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">
                                   {new Date(alertaCuota.fechaEnvio).toLocaleString('es-AR', {
                                     day: '2-digit',
                                     month: '2-digit',
                                     year: 'numeric',
                                     hour: '2-digit',
-                                    minute: '2-digit'
-                                  })}
+                                    minute: '2-digit',
+                                    hour12: false
+                                  })}{' '}
+                                  hs
                                 </span>
                               </div>
                             ) : (
                               <span className="text-[11px] text-slate-600">—</span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-400 font-mono text-[11px]">
+                          <td className="py-2.5 px-3 text-slate-400 font-mono text-[11px] whitespace-nowrap">
                             {m.fecha_pago ? String(m.fecha_pago).slice(0, 10) : '-'}
                           </td>
                           <td className="py-2.5 px-3 text-right">
@@ -1695,8 +1711,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           : `🔴 Error: ${a.errorEmail || 'SMTP'}`}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-400">
-                      {a.fondoNombre} • Cuota #{a.nroCuota} • Vto: {a.fechaVencimiento} • {new Date(a.fechaEnvio).toLocaleString('es-AR')}
+                    <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span>{a.fondoNombre}</span>
+                      <span>•</span>
+                      <span className="whitespace-nowrap">Cuota #{a.nroCuota}</span>
+                      <span>•</span>
+                      <span className="whitespace-nowrap">Vto: {a.fechaVencimiento}</span>
+                      <span>•</span>
+                      <span className="whitespace-nowrap font-mono">
+                        {new Date(a.fechaEnvio).toLocaleString('es-AR', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: false
+                        })}{' '}
+                        hs
+                      </span>
                     </div>
                   </div>
                 ))
