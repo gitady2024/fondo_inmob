@@ -229,16 +229,18 @@ async function despacharAlerta(ctx, transporter, DB) {
   const { tipo, fondo, socio, nroCuota, fechaVtoIso, asunto, texto, remitente } = ctx;
   let estadoEmail = 'pendiente_smtp';
   let errorEmail = null;
+  let messageId = null;
 
   if (transporter && socio.email) {
     try {
-      await transporter.sendMail({
+      const info = await transporter.sendMail({
         from: `"Inverfondo - Gestión Fiduciaria" <${remitente}>`,
         to: socio.email,
         subject: asunto,
         text: texto
       });
       estadoEmail = 'enviado';
+      messageId = info?.messageId || null;
     } catch (err) {
       estadoEmail = 'error';
       errorEmail = err?.message || String(err);
@@ -259,6 +261,7 @@ async function despacharAlerta(ctx, transporter, DB) {
     texto,
     estadoEmail,
     errorEmail,
+    messageId,
     fechaEnvio: new Date().toISOString()
   };
 

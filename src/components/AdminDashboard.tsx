@@ -125,6 +125,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     alertas: AlertaEnviadaRegistro[];
   }>({ remitente: 'gestion.inverfondo@gmail.com', smtpConfigurado: false, alertas: [] });
   const [ejecutandoAlertas, setEjecutandoAlertas] = useState<boolean>(false);
+  const [enviandoAvisoManual, setEnviandoAvisoManual] = useState<boolean>(false);
 
   const cargarAlertas = useCallback(async () => {
     const res = await apiGetAlertas();
@@ -635,7 +636,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="flex flex-wrap items-center gap-2 pt-3">
                 <button
                   type="button"
-                  onClick={() => setShowImpagosModal(true)}
+                  onClick={() => {
+                    cargarAlertas();
+                    setShowImpagosModal(true);
+                  }}
                   className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition active:scale-95"
                 >
                   <History className="w-3.5 h-3.5 text-rose-400" />
@@ -1407,6 +1411,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           .reduce((acc, m) => acc + m.monto, 0);
         const totalPendiente = movimientos.filter((m) => !m.pagado).reduce((acc, m) => acc + m.monto, 0);
         const primeraVencida = movimientos.find((m) => !m.pagado && m.estado_calculado === 'vencido');
+        const avisoEnviadoReciente = primeraVencida
+          ? alertasData.alertas.find(
+              (a) =>
+                a.estadoEmail === 'enviado' &&
+                a.fondoId === currentFondo.id &&
+                Number(a.socioId) === Number(fichaSocioHistorica.socioNum) &&
+                Number(a.nroCuota) === Number(primeraVencida.nro_mes)
+            )
+          : undefined;
+        const enviadoUltimas24h = Boolean(
+          avisoEnviadoReciente &&
+            Date.now() - new Date(avisoEnviadoReciente.fechaEnvio).getTime() < 24 * 60 * 60 * 1000
+        );
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
@@ -1423,33 +1440,67 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <span className="text-xs text-slate-400 font-mono">{fichaSocioHistorica.socioEmail}</span>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {avisoEnviadoReciente && (
+                    <span
+                      className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold flex items-center gap-1"
+                      title={
+                        avisoEnviadoReciente.messageId
+                          ? `Confirmado por Gmail (${avisoEnviadoReciente.messageId})`
+                          : 'Confirmado por servidor SMTP'
+                      }
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>
+                        Aviso enviado {new Date(avisoEnviadoReciente.fechaEnvio).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </span>
+                  )}
                   {fichaSocioHistorica.socioEmail && primeraVencida && (
                     <button
                       type="button"
+                      disabled={enviandoAvisoManual || enviadoUltimas24h}
                       onClick={async () => {
-                        const res = await apiEnviarAlertaManual({
-                          fondoId: currentFondo.id,
-                          fondoNombre: currentFondo.nombre,
-                          socioId: fichaSocioHistorica.socioNum,
-                          socioNombre: fichaSocioHistorica.socioNombre,
-                          socioEmail: fichaSocioHistorica.socioEmail,
-                          nroCuota: primeraVencida.nro_mes,
-                          fechaVencimiento: primeraVencida.fecha_vencimiento,
-                          tipo: 'cuota_vencida'
-                        });
-                        if (res) {
-                          onShowToast(
-                            res.estadoEmail === 'enviado'
-                              ? `📧 Aviso de cuota vencida enviado a ${fichaSocioHistorica.socioEmail}`
-                              : '📝 Alerta registrada en sistema (configurá SMTP_PASS en AWS para envío por Gmail).'
-                          );
+                        setEnviandoAvisoManual(true);
+                        try {
+                          const res = await apiEnviarAlertaManual({
+                            fondoId: currentFondo.id,
+                            fondoNombre: currentFondo.nombre,
+                            socioId: fichaSocioHistorica.socioNum,
+                            socioNombre: fichaSocioHistorica.socioNombre,
+                            socioEmail: fichaSocioHistorica.socioEmail,
+                            nroCuota: primeraVencida.nro_mes,
+                            fechaVencimiento: primeraVencida.fecha_vencimiento,
+                            tipo: 'cuota_vencida'
+                          });
+                          if (res) {
+                            await cargarAlertas();
+                            if (res.alreadySent) {
+                              onShowToast('ℹ️ Este aviso ya fue enviado en las últimas 24 horas (protección anti-duplicados).');
+                            } else if (res.estadoEmail === 'enviado') {
+                              onShowToast(`📧 Aviso de cuota vencida entregado a Gmail para ${fichaSocioHistorica.socioEmail}`);
+                            } else {
+                              onShowToast('📝 Alerta registrada en sistema (verificá SMTP en AWS).');
+                            }
+                          }
+                        } finally {
+                          setEnviandoAvisoManual(false);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
+                        enviadoUltimas24h
+                          ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
+                          : 'bg-rose-600 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-50'
+                      }`}
                     >
                       <Mail className="w-3.5 h-3.5" />
-                      <span>Enviar Aviso de Mora</span>
+                      <span>
+                        {enviandoAvisoManual
+                          ? 'Enviando...'
+                          : enviadoUltimas24h
+                          ? 'Aviso enviado hoy'
+                          : 'Enviar Aviso de Mora'}
+                      </span>
                     </button>
                   )}
                   <button

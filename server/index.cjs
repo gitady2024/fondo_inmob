@@ -638,8 +638,27 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/alertas/enviar-manual' && method === 'POST') {
-      const { fondoId, fondoNombre, socioId, socioNombre, socioEmail, nroCuota, fechaVencimiento, tipo = 'cuota_vencida' } =
+      const { fondoId, fondoNombre, socioId, socioNombre, socioEmail, nroCuota, fechaVencimiento, tipo = 'cuota_vencida', forzarReenvio = false } =
         await parseJsonBody(req);
+
+      if (!DB.alertasEnviadas) DB.alertasEnviadas = [];
+
+      // Protección anti-duplicados: si ya se envió un email exitoso en las últimas 24 hs para esta cuota y socio, evitar reenvío accidental
+      if (!forzarReenvio) {
+        const hace24h = Date.now() - 24 * 60 * 60 * 1000;
+        const reciente = DB.alertasEnviadas.find(
+          (a) =>
+            a.estadoEmail === 'enviado' &&
+            a.fondoId === (fondoId || 'default') &&
+            Number(a.socioId) === Number(socioId) &&
+            Number(a.nroCuota) === Number(nroCuota || 1) &&
+            new Date(a.fechaEnvio).getTime() >= hace24h
+        );
+        if (reciente) {
+          return sendJson(res, 200, { ...reciente, alreadySent: true });
+        }
+      }
+
       const texto =
         tipo === 'previo_10_dias'
           ? construirTextoPrevio10Dias(socioNombre || 'Socio', fondoNombre || 'Inverfondo', fechaVencimiento || '')
@@ -654,23 +673,24 @@ const server = http.createServer(async (req, res) => {
       const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
       let estadoEmail = 'pendiente_smtp';
       let errorEmail = null;
+      let messageId = null;
       if (pass && socioEmail) {
         try {
           const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
-          await transporter.sendMail({
+          const info = await transporter.sendMail({
             from: `"Inverfondo - Gestión Fiduciaria" <${user}>`,
             to: socioEmail,
             subject: asunto,
             text: texto
           });
           estadoEmail = 'enviado';
+          messageId = info?.messageId || null;
         } catch (err) {
           estadoEmail = 'error';
           errorEmail = err?.message || String(err);
         }
       }
 
-      if (!DB.alertasEnviadas) DB.alertasEnviadas = [];
       const registro = {
         id: `alerta-manual-${Date.now()}`,
         tipo,
@@ -685,6 +705,7 @@ const server = http.createServer(async (req, res) => {
         texto,
         estadoEmail,
         errorEmail,
+        messageId,
         fechaEnvio: new Date().toISOString()
       };
       DB.alertasEnviadas.unshift(registro);

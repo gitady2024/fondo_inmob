@@ -353,6 +353,8 @@ export interface AlertaEnviadaRegistro {
   texto: string;
   estadoEmail: 'enviado' | 'pendiente_smtp' | 'error';
   errorEmail?: string | null;
+  messageId?: string | null;
+  alreadySent?: boolean;
   fechaEnvio: string;
 }
 
