@@ -433,45 +433,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ==================================================================== */}
       {/* 1. TOP HEADER & FUND SELECTOR                                        */}
       {/* ==================================================================== */}
-      <header className="bg-slate-900/70 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl backdrop-blur-md">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
+      <header className="bg-slate-900/70 border border-slate-800 rounded-3xl p-4 sm:p-7 shadow-xl backdrop-blur-md overflow-hidden">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-5">
           
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white shadow-lg shadow-indigo-600/20">
-              <Shield className="w-6 h-6" />
+          <div className="flex items-start sm:items-center gap-3 w-full min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white shadow-lg shadow-indigo-600/20 shrink-0">
+              <Shield className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h1 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
                   Admin Backoffice
                 </h1>
-                <span className="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">
                   SaaS Fiduciario
                 </span>
                 {backendStatus.checked && (
                   backendStatus.online ? (
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full" title="Base de Datos Centralizada en AWS Lightsail activa">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full whitespace-nowrap" title="Base de Datos Centralizada en AWS Lightsail activa">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       AWS Central: Conectado
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full" title="Operando en almacenamiento local del navegador">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full whitespace-nowrap" title="Operando en almacenamiento local del navegador">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                       Modo Local
                     </span>
                   )
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
                 Control de morosidad, cobranzas en 1-clic y administración de cuotas al costo
               </p>
             </div>
           </div>
 
-          {/* Selector de Fondo y Botón de Publicación a Supabase */}
-          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+          {/* Selector de Fondo y Botón de Publicación */}
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 w-full lg:w-auto">
             {/* Select Dropdown de Fondos */}
-            <div className="flex-1 sm:flex-initial min-w-[220px]">
+            <div className="w-full sm:w-auto sm:min-w-[220px]">
               <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">
                 Fondo Seleccionado
               </label>
@@ -479,7 +479,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <select
                   value={currentFondo.id}
                   onChange={(e) => onSelectFondo(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 hover:border-indigo-500 rounded-xl px-3.5 py-2 text-xs font-bold text-white outline-none cursor-pointer pr-8"
+                  className="w-full appearance-none bg-slate-950 border border-slate-700 hover:border-indigo-500 rounded-xl pl-3.5 pr-9 py-2 text-xs font-bold text-white outline-none cursor-pointer truncate"
                 >
                   {fondosVigentes.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -494,12 +494,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             {/* Botón: Guardar y Crear nueva Obra en Marcha */}
-            <div className="self-end">
+            <div className="w-full sm:w-auto self-end">
               <button
                 onClick={handleCrearYGuardarFondoReal}
                 disabled={isPublishing}
                 title="Guardar este plan y crear una nueva Obra en Marcha activa en el sistema"
-                className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/20 cursor-pointer active:scale-95 disabled:opacity-50"
+                className="w-full sm:w-auto justify-center px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/20 cursor-pointer active:scale-95 disabled:opacity-50"
               >
                 <CloudUpload className={`w-4 h-4 ${isPublishing ? 'animate-bounce' : ''}`} />
                 <span>{isPublishing ? 'Guardando Obra en Marcha...' : 'Guardar y crear nueva Obra en Marcha'}</span>
@@ -692,7 +692,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ==================================================================== */}
       {/* 3. BARRA DE NAVEGACIÓN DE MÓDULOS DEL ADMINISTRADOR                  */}
       {/* ==================================================================== */}
-      <div className="flex flex-wrap sm:flex-nowrap bg-slate-900 border border-slate-800 p-1.5 rounded-2xl gap-2 shadow-lg no-print">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap bg-slate-900 border border-slate-800 p-1.5 rounded-2xl gap-1.5 sm:gap-2 shadow-lg no-print">
         <button
           onClick={() => setActiveModule('cobranzas')}
           className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${

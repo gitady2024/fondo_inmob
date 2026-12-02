@@ -1932,8 +1932,8 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
   const isDelete = mode === 'confirm-delete';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl shadow-black/60 my-auto overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+      <div className="relative w-full max-w-[calc(100vw-1rem)] sm:max-w-3xl bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl shadow-black/60 overflow-hidden">
 
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-800 bg-slate-900/80">

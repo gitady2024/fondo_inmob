@@ -237,8 +237,8 @@ export const ContratoModal: React.FC<ContratoModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700 w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 overflow-y-auto">
+      <div className="bg-slate-900 border border-slate-700 w-full max-w-[calc(100vw-1rem)] sm:max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[calc(100vh-5rem)] animate-in fade-in zoom-in-95 duration-200">
         
         {/* Cabecera del Modal */}
         <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-900/90 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">

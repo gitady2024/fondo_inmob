@@ -118,24 +118,24 @@ export const HeaderPrincipal: React.FC<HeaderPrincipalProps> = ({
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/90 shadow-xl shadow-black/50 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex justify-between items-center gap-2">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 sm:py-3.5 flex justify-between items-center gap-1.5 sm:gap-2">
         
         {/* ================================================================== */}
         {/* LADO IZQUIERDO: ISOLOGO + NOMBRE + ESLOGAN                         */}
         {/* ================================================================== */}
         <div
-          className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none shrink-0 group"
+          className="flex items-center gap-1.5 sm:gap-3 cursor-pointer select-none shrink-0 group min-w-0"
           onClick={onNavigateLanding}
           title="Inverfondo - Inversión Fiduciaria Inmobiliaria"
         >
           <img
             src="/isologo-fondin.png"
             alt="Inverfondo"
-            className="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+            className="h-7 w-7 sm:h-10 sm:w-10 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
             loading="eager"
           />
           <div className="flex flex-col justify-center min-w-0">
-            <span className="text-base sm:text-lg font-extrabold text-white tracking-tight leading-none">
+            <span className="text-sm sm:text-lg font-extrabold text-white tracking-tight leading-none">
               Inverfondo
             </span>
             <span className="hidden sm:block text-[11px] font-medium text-slate-300 tracking-tight leading-tight mt-0.5 truncate">
@@ -190,7 +190,7 @@ export const HeaderPrincipal: React.FC<HeaderPrincipalProps> = ({
         {/* ================================================================== */}
         {/* LADO DERECHO: PLANES + INGRESAR/PERFIL + MENÚ ⋮                    */}
         {/* ================================================================== */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
           
           {/* 1. BOTÓN Y MENÚ DESPLEGABLE: PLANES */}
           <div className="relative" ref={planesMenuRef}>
@@ -309,7 +309,7 @@ export const HeaderPrincipal: React.FC<HeaderPrincipalProps> = ({
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-200 shrink-0" />
               )}
               {user ? (
-                <span className="truncate max-w-[85px] sm:max-w-[120px] md:max-w-[150px]">
+                <span className="truncate max-w-[72px] sm:max-w-[120px] md:max-w-[150px]">
                   {infoNombre.nombreVisible}
                 </span>
               ) : (

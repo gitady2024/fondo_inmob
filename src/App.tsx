@@ -1145,7 +1145,7 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col overflow-x-hidden max-w-full">
       {/* HEADER INSTITUCIONAL UNIFICADO Y FIJO DE MANERA PERMANENTE EN TODAS LAS PÁGINAS Y SECCIONES */}
       <HeaderPrincipal
         user={currentUserEfectivo}

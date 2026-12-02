@@ -178,8 +178,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-auto max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-start justify-center pt-16 sm:pt-20 pb-6 px-2 sm:px-4 overflow-y-auto">
+      <div className="bg-slate-900 border border-slate-700 w-full max-w-[calc(100vw-1rem)] sm:max-w-xl rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100vh-5rem)] flex flex-col">
         
         {/* Cabecera Institucional */}
         <div className="p-4 sm:p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900/90 shrink-0">
