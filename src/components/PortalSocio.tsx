@@ -28,6 +28,8 @@ import {
   type VerificacionSocio
 } from '../services/userService';
 import { subirComprobanteCuotaMensual } from '../services/adminService';
+import { apiGetRecibos, type ReciboProvisorioRegistro } from '../services/apiClient';
+import { descargarPdfReciboProvisorio } from './RecibosAdmin';
 import {
   Building2,
   ScrollText,
@@ -52,6 +54,8 @@ import {
   User,
   ArrowRight,
   FileText,
+  FileCheck2,
+  Ban,
   Sparkles
 } from 'lucide-react';
 
@@ -67,7 +71,7 @@ interface PortalSocioProps {
   onSignOut?: () => void;
   onLogin?: () => void;
   /** Tab inicial para abrir directamente (por defecto 'simulacion') */
-  initialTab?: 'simulacion' | 'obra' | 'mensajes';
+  initialTab?: 'simulacion' | 'obra' | 'mensajes' | 'recibos';
   /** Estado de verificación fiduciaria de admisión del socio */
   verificacionSocio?: VerificacionSocio;
   /** Callback para sincronizar cambios de solicitud en el usuario activo */
@@ -90,7 +94,23 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
   onSolicitudEnviada
 }) => {
   const socioId = user.socioId || 1;
-  const [activeTab, setActiveTab] = useState<'simulacion' | 'obra' | 'mensajes'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'simulacion' | 'obra' | 'mensajes' | 'recibos'>(initialTab);
+  const [misRecibos, setMisRecibos] = useState<ReciboProvisorioRegistro[]>([]);
+  const [cargandoRecibos, setCargandoRecibos] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (user.isGuest) return;
+    let alive = true;
+    setCargandoRecibos(true);
+    apiGetRecibos(currentFondo.id, socioId).then((data) => {
+      if (!alive) return;
+      if (data) setMisRecibos(data);
+      setCargandoRecibos(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [currentFondo.id, socioId, user.isGuest, activeTab]);
 
   // Verificación reactiva de requisitos fiduciarios para ser Socio Pleno
   const verificacion = useMemo(() => {
@@ -963,6 +983,26 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
         {!user.isGuest && (
           <button
             type="button"
+            onClick={() => setActiveTab('recibos')}
+            className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+              activeTab === 'recibos'
+                ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/30'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Mis Recibos</span>
+            {misRecibos.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-950/60 text-cyan-300 font-extrabold">
+                {misRecibos.length}
+              </span>
+            )}
+          </button>
+        )}
+
+        {!user.isGuest && (
+          <button
+            type="button"
             onClick={() => setActiveTab('mensajes')}
             className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === 'mensajes'
@@ -1194,6 +1234,101 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
             cantidadSocios={params.cantidadDeptos}
             isEmbedded={true}
           />
+        </div>
+      )}
+
+      {/* ── 7B. PESTAÑA: MIS RECIBOS PROVISORIOS Y FACTURAS OFICIALES ─────── */}
+      {activeTab === 'recibos' && !user.isGuest && (
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-4">
+            <div className="text-center sm:text-left">
+              <h3 className="text-base sm:text-lg font-bold text-white flex items-center justify-center sm:justify-start gap-2">
+                <FileText className="w-5 h-5 text-cyan-400" />
+                <span>Mis Recibos y Facturas Oficiales</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Constancias provisorias emitidas al informar tus pagos y facturas legales definitivas del fideicomiso.
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1.5 rounded-xl self-center sm:self-auto whitespace-nowrap">
+              {misRecibos.length} comprobante(s)
+            </span>
+          </div>
+
+          {cargandoRecibos ? (
+            <div className="py-8 text-center text-xs text-slate-400">Cargando tus recibos...</div>
+          ) : misRecibos.length === 0 ? (
+            <div className="py-10 text-center space-y-2">
+              <FileText className="w-8 h-8 text-slate-600 mx-auto" />
+              <p className="text-sm font-semibold text-slate-300">Todavía no tenés recibos emitidos</p>
+              <p className="text-xs text-slate-500">
+                Al informar un pago o cuando la gestión fiduciaria cargue tu comprobante, se emitirá automáticamente aquí y por email.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {misRecibos.map((r) => {
+                const ciclo = r.estadoCiclo || 'provisorio';
+                return (
+                  <div
+                    key={r.id}
+                    className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div className="space-y-1 text-center sm:text-left">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <span className="font-mono font-bold text-sm text-sky-300 whitespace-nowrap">
+                          {r.numeroRecibo}
+                        </span>
+                        {ciclo === 'facturado' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
+                            <FileCheck2 className="w-3 h-3" />
+                            Factura Oficial: {r.facturaOficialNumero}
+                          </span>
+                        ) : ciclo === 'anulado' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 whitespace-nowrap">
+                            <Ban className="w-3 h-3" />
+                            Anulado
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">
+                            <Clock className="w-3 h-3" />
+                            Provisorio (Factura en curso)
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-sm font-semibold text-white">{r.concepto}</div>
+                      <div className="text-xs text-slate-400">
+                        <span className="text-emerald-300 font-bold">{r.montoTexto}</span> • Emitido:{' '}
+                        <span className="whitespace-nowrap">{r.fechaEmisionTexto}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => descargarPdfReciboProvisorio(r)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 whitespace-nowrap cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Recibo PDF</span>
+                      </button>
+
+                      {r.facturaOficialUrl && (
+                        <a
+                          href={r.facturaOficialUrl}
+                          download={r.facturaOficialNombre || `${r.facturaOficialNumero || 'factura'}.pdf`}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 whitespace-nowrap"
+                        >
+                          <FileCheck2 className="w-3.5 h-3.5" />
+                          <span>Descargar Factura Oficial</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

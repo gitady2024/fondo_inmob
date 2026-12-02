@@ -14,7 +14,12 @@ const {
   construirTextoCuotaVencida,
   construirTextoPrevio10Dias
 } = require('./alertasEngine.cjs');
-const { emitirYEnviarReciboProvisorio } = require('./recibosEngine.cjs');
+const {
+  emitirYEnviarReciboProvisorio,
+  adjuntarYEnviarFacturaOficial,
+  reenviarReciboPorEmail,
+  anularRecibo
+} = require('./recibosEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -681,6 +686,38 @@ const server = http.createServer(async (req, res) => {
       if (fondoId) list = list.filter((r) => r.fondoId === fondoId);
       if (socioId) list = list.filter((r) => Number(r.socioId) === Number(socioId));
       return sendJson(res, 200, list);
+    }
+
+    if (pathname.startsWith('/api/recibos/') && pathname.endsWith('/factura') && method === 'PUT') {
+      const reciboId = decodeURIComponent(pathname.replace('/api/recibos/', '').replace('/factura', ''));
+      const body = await parseJsonBody(req);
+      const result = await adjuntarYEnviarFacturaOficial(DB, reciboId, body);
+      if (result.error) {
+        return sendJson(res, result.error.includes('no encontrado') ? 404 : 400, { error: result.error });
+      }
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, result);
+    }
+
+    if (pathname.startsWith('/api/recibos/') && pathname.endsWith('/reenviar') && method === 'POST') {
+      const reciboId = decodeURIComponent(pathname.replace('/api/recibos/', '').replace('/reenviar', ''));
+      const result = await reenviarReciboPorEmail(DB, reciboId);
+      if (result.error) {
+        return sendJson(res, result.error.includes('no encontrado') ? 404 : 400, { error: result.error });
+      }
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, result);
+    }
+
+    if (pathname.startsWith('/api/recibos/') && pathname.endsWith('/anular') && method === 'PUT') {
+      const reciboId = decodeURIComponent(pathname.replace('/api/recibos/', '').replace('/anular', ''));
+      const body = await parseJsonBody(req);
+      const result = anularRecibo(DB, reciboId, body.motivo);
+      if (result.error) {
+        return sendJson(res, result.error.includes('no encontrado') ? 404 : 400, { error: result.error });
+      }
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, result);
     }
 
     if (pathname === '/api/socios-padron/sync' && method === 'PUT') {

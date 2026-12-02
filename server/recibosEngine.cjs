@@ -202,6 +202,7 @@ async function emitirYEnviarReciboProvisorio(DB, params, options = {}) {
     fechaEmision: fechaEmision.toISOString(),
     fechaEmisionTexto,
     estadoEmail: 'pendiente_smtp',
+    estadoCiclo: 'provisorio', // 'provisorio' | 'facturado' | 'anulado'
     errorEmail: null,
     messageId: null
   };
@@ -258,8 +259,164 @@ async function emitirYEnviarReciboProvisorio(DB, params, options = {}) {
   return recibo;
 }
 
+function crearTransporterSiDisponible(options = {}) {
+  if (options.transporter !== undefined) return options.transporter;
+  const user = process.env.SMTP_USER || REMITENTE_DEFAULT;
+  const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
+  if (!pass) return null;
+  return nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+}
+
+/**
+ * Adjunta la Factura Oficial legal al recibo provisorio y la envía automáticamente por email al socio.
+ */
+async function adjuntarYEnviarFacturaOficial(DB, reciboId, payload, options = {}) {
+  if (!DB.recibosEmitidos) DB.recibosEmitidos = [];
+  if (!DB.mensajes) DB.mensajes = [];
+
+  const idx = DB.recibosEmitidos.findIndex((r) => r.id === reciboId);
+  if (idx === -1) return { error: 'Recibo no encontrado' };
+
+  const recibo = DB.recibosEmitidos[idx];
+  const { facturaNumero = '', facturaUrl = '', facturaNombre = 'Factura_Oficial.pdf' } = payload;
+  if (!facturaUrl) return { error: 'Es obligatorio adjuntar el archivo de la factura oficial' };
+
+  const ahora = new Date();
+  const fechaTexto = formatearFechaHoraArgentina24h(ahora);
+
+  recibo.estadoCiclo = 'facturado';
+  recibo.facturaOficialNumero = facturaNumero.trim() || `FAC-${recibo.numeroRecibo}`;
+  recibo.facturaOficialUrl = facturaUrl;
+  recibo.facturaOficialNombre = facturaNombre;
+  recibo.facturaOficialFecha = ahora.toISOString();
+  recibo.facturaOficialFechaTexto = fechaTexto;
+
+  const textoFactura =
+    `Estimado/a socio/a ${recibo.socioNombre}.\n` +
+    `Esperamos que se encuentre bien.\n\n` +
+    `Adjuntamos la FACTURA OFICIAL N° ${recibo.facturaOficialNumero} emitida por el Fondo Fiduciario ${recibo.fondoNombre}, correspondiente a:\n` +
+    `• Concepto: ${recibo.concepto}\n` +
+    `• Unidad: ${recibo.socioUnidad}\n` +
+    (recibo.montoTexto ? `• Monto: ${recibo.montoTexto}\n` : '') +
+    `• Recibo Provisorio de Referencia: ${recibo.numeroRecibo}\n\n` +
+    `Por favor conserve este comprobante legal para su guarda y resguardo ante solicitudes de presentación.\n\n` +
+    `Un gusto saludarle.\n\n` +
+    `Equipo de Gestión Fiduciaria.`;
+
+  const transporter = crearTransporterSiDisponible(options);
+  const user = process.env.SMTP_USER || REMITENTE_DEFAULT;
+  let estadoFacturaEmail = recibo.socioEmail ? 'pendiente_smtp' : 'sin_email';
+  let errorFacturaEmail = null;
+
+  if (transporter && recibo.socioEmail) {
+    try {
+      const info = await transporter.sendMail({
+        from: `"Inverfondo - Gestión Fiduciaria" <${user}>`,
+        to: recibo.socioEmail,
+        subject: `Factura Oficial ${recibo.facturaOficialNumero} - ${recibo.concepto} (${recibo.fondoNombre})`,
+        text: textoFactura,
+        attachments: [
+          {
+            filename: facturaNombre,
+            path: facturaUrl
+          }
+        ]
+      });
+      estadoFacturaEmail = 'enviado';
+      recibo.facturaMessageId = info?.messageId || null;
+    } catch (err) {
+      estadoFacturaEmail = 'error';
+      errorFacturaEmail = err?.message || String(err);
+    }
+  }
+
+  recibo.facturaEstadoEmail = estadoFacturaEmail;
+  recibo.facturaErrorEmail = errorFacturaEmail;
+
+  DB.mensajes.push({
+    id: `msg-factura-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    fondoId: recibo.fondoId,
+    senderId: 'sistema-recibos',
+    senderRole: 'admin',
+    senderNombre: 'Equipo de Gestión Fiduciaria',
+    receiverRole: 'socio',
+    receiverSocioId: Number(recibo.socioId),
+    categoria: 'pago_cuota',
+    asunto: `Factura Oficial ${recibo.facturaOficialNumero} - ${recibo.concepto}`,
+    contenido: textoFactura,
+    leido: false,
+    fechaCreacion: ahora.toISOString()
+  });
+
+  return recibo;
+}
+
+/**
+ * Reenvía por email el recibo provisorio (o la factura oficial si ya fue emitida).
+ */
+async function reenviarReciboPorEmail(DB, reciboId, options = {}) {
+  if (!DB.recibosEmitidos) DB.recibosEmitidos = [];
+  const recibo = DB.recibosEmitidos.find((r) => r.id === reciboId);
+  if (!recibo) return { error: 'Recibo no encontrado' };
+  if (recibo.estadoCiclo === 'anulado') return { error: 'No se puede reenviar un recibo anulado' };
+  if (!recibo.socioEmail) return { error: 'El socio no tiene un email registrado' };
+
+  const transporter = crearTransporterSiDisponible(options);
+  if (!transporter) return { error: 'SMTP no configurado en el servidor' };
+
+  const user = process.env.SMTP_USER || REMITENTE_DEFAULT;
+  const esFacturado = recibo.estadoCiclo === 'facturado' && recibo.facturaOficialUrl;
+
+  try {
+    const info = await transporter.sendMail({
+      from: `"Inverfondo - Gestión Fiduciaria" <${user}>`,
+      to: recibo.socioEmail,
+      subject: esFacturado
+        ? `Reenvío Factura Oficial ${recibo.facturaOficialNumero} - ${recibo.concepto}`
+        : `Reenvío Recibo Provisorio ${recibo.numeroRecibo} - ${recibo.concepto}`,
+      text: recibo.texto,
+      html: recibo.html,
+      ...(esFacturado
+        ? {
+            attachments: [
+              {
+                filename: recibo.facturaOficialNombre || 'Factura_Oficial.pdf',
+                path: recibo.facturaOficialUrl
+              }
+            ]
+          }
+        : {})
+    });
+    recibo.estadoEmail = 'enviado';
+    recibo.messageId = info?.messageId || recibo.messageId;
+    recibo.fechaUltimoReenvio = formatearFechaHoraArgentina24h(new Date());
+    return recibo;
+  } catch (err) {
+    recibo.estadoEmail = 'error';
+    recibo.errorEmail = err?.message || String(err);
+    return recibo;
+  }
+}
+
+/**
+ * Anula un recibo emitido dejando constancia de auditoría.
+ */
+function anularRecibo(DB, reciboId, motivo = 'Anulado por Gestión Fiduciaria') {
+  if (!DB.recibosEmitidos) DB.recibosEmitidos = [];
+  const recibo = DB.recibosEmitidos.find((r) => r.id === reciboId);
+  if (!recibo) return { error: 'Recibo no encontrado' };
+
+  recibo.estadoCiclo = 'anulado';
+  recibo.motivoAnulacion = String(motivo || 'Anulado por Gestión Fiduciaria').trim();
+  recibo.fechaAnulacion = formatearFechaHoraArgentina24h(new Date());
+  return recibo;
+}
+
 module.exports = {
   emitirYEnviarReciboProvisorio,
+  adjuntarYEnviarFacturaOficial,
+  reenviarReciboPorEmail,
+  anularRecibo,
   construirTextoRecibo,
   construirHtmlRecibo,
   formatearFechaHoraArgentina24h

@@ -514,7 +514,18 @@ export interface ReciboProvisorioRegistro {
   fechaEmision: string;
   fechaEmisionTexto: string;
   estadoEmail: 'enviado' | 'pendiente_smtp' | 'error' | 'sin_email';
+  estadoCiclo?: 'provisorio' | 'facturado' | 'anulado';
+  facturaOficialNumero?: string;
+  facturaOficialUrl?: string;
+  facturaOficialNombre?: string;
+  facturaOficialFecha?: string;
+  facturaOficialFechaTexto?: string;
+  facturaEstadoEmail?: 'enviado' | 'pendiente_smtp' | 'error' | 'sin_email';
+  motivoAnulacion?: string;
+  fechaAnulacion?: string;
+  fechaUltimoReenvio?: string;
   texto: string;
+  html?: string;
 }
 
 export async function apiGetRecibos(fondoId?: string, socioId?: number): Promise<ReciboProvisorioRegistro[] | null> {
@@ -528,5 +539,53 @@ export async function apiGetRecibos(fondoId?: string, socioId?: number): Promise
     return await res.json();
   } catch {
     return null;
+  }
+}
+
+export async function apiAdjuntarFacturaRecibo(
+  reciboId: string,
+  payload: { facturaNumero: string; facturaUrl?: string; facturaNombre?: string }
+): Promise<{ data?: ReciboProvisorioRegistro; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/recibos/${encodeURIComponent(reciboId)}/factura`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }, 15000);
+    const json = await res.json();
+    if (!res.ok) return { error: json?.error || 'No se pudo adjuntar la factura.' };
+    return { data: json };
+  } catch (err: any) {
+    return { error: err?.message || 'Error de conexión con AWS.' };
+  }
+}
+
+export async function apiReenviarRecibo(reciboId: string): Promise<{ data?: ReciboProvisorioRegistro; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/recibos/${encodeURIComponent(reciboId)}/reenviar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    }, 15000);
+    const json = await res.json();
+    if (!res.ok) return { error: json?.error || 'No se pudo reenviar el correo.' };
+    return { data: json };
+  } catch (err: any) {
+    return { error: err?.message || 'Error de conexión con AWS.' };
+  }
+}
+
+export async function apiAnularRecibo(reciboId: string, motivo: string): Promise<{ data?: ReciboProvisorioRegistro; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/recibos/${encodeURIComponent(reciboId)}/anular`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo })
+    });
+    const json = await res.json();
+    if (!res.ok) return { error: json?.error || 'No se pudo anular el recibo.' };
+    return { data: json };
+  } catch (err: any) {
+    return { error: err?.message || 'Error de conexión con AWS.' };
   }
 }
