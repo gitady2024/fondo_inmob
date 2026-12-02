@@ -32,6 +32,8 @@ export interface ParametrosFondoState {
   valorCuotaBase: number;
   fechaInicio: string; // YYYY-MM
   modalidadAnticipo: ModalidadAnticipo;
+  diaVencimiento?: number; // Día del mes (1..28) de vencimiento de cada cuota (default 10)
+  vencimientosPorCuota?: Record<number, string>; // Fechas exactas YYYY-MM-DD personalizadas por número de cuota
 }
 
 export interface GastosConfigState {

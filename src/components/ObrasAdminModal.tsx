@@ -543,7 +543,9 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
         cantidadCuotas: Number(p.params?.cantidadCuotas) || 36,
         valorCuotaBase: cuotaBaseInit > 0 ? cuotaBaseInit : cuotaCalculada,
         fechaInicio: p.params?.fechaInicio || '2027-01',
-        modalidadAnticipo: p.params?.modalidadAnticipo || 'reducir_cuota'
+        modalidadAnticipo: p.params?.modalidadAnticipo || 'reducir_cuota',
+        diaVencimiento: Number(p.params?.diaVencimiento) || 10,
+        vencimientosPorCuota: p.params?.vencimientosPorCuota || {}
       },
       gastos: {
         formaPagoGastos: p.gastos?.formaPagoGastos || 'final',
@@ -1195,7 +1197,60 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
                 <option value="reducir_plazo">Reducir Plazo</option>
               </FormSelect>
             </Campo>
+            <Campo label="Día de Vencimiento Mensual (1 al 28)" sublabel="Para alertas y mora">
+              <FormInput
+                type="number"
+                min={1}
+                max={28}
+                disabled={!isAdmin}
+                value={p.diaVencimiento ?? 10}
+                onChange={(e) => {
+                  const d = Math.max(1, Math.min(28, Number(e.target.value) || 10));
+                  setParam('diaVencimiento', d);
+                }}
+              />
+            </Campo>
           </div>
+
+          {/* Fechas de vencimiento específicas por cuota (opcional) */}
+          <details className="mt-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+            <summary className="text-xs font-bold text-indigo-300 cursor-pointer select-none">
+              📅 Personalizar fecha de vencimiento por cada cuota (opcional — por defecto día {p.diaVencimiento ?? 10} de cada mes)
+            </summary>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 mt-3 max-h-60 overflow-y-auto pr-1">
+              {Array.from({ length: Math.min(120, Math.max(1, Number(p.cantidadCuotas) || 36)) }, (_, idx) => {
+                const nroCuota = idx + 1;
+                const [sy, sm] = (p.fechaInicio || '2027-01').split('-').map(Number);
+                const totalM = (sm || 1) - 1 + idx;
+                const yy = (sy || 2027) + Math.floor(totalM / 12);
+                const mm = String((totalM % 12) + 1).padStart(2, '0');
+                const dd = String(Math.max(1, Math.min(28, Number(p.diaVencimiento) || 10))).padStart(2, '0');
+                const defaultIso = `${yy}-${mm}-${dd}`;
+                const customVal = p.vencimientosPorCuota?.[nroCuota] || defaultIso;
+
+                return (
+                  <div key={nroCuota} className="bg-slate-900/90 border border-slate-800 rounded-lg p-2">
+                    <span className="text-[10px] font-bold text-slate-400 block mb-1">Cuota #{nroCuota}</span>
+                    <input
+                      type="date"
+                      disabled={!isAdmin}
+                      value={customVal}
+                      onChange={(e) => {
+                        const nextMap = { ...(p.vencimientosPorCuota || {}) };
+                        if (e.target.value === defaultIso || !e.target.value) {
+                          delete nextMap[nroCuota];
+                        } else {
+                          nextMap[nroCuota] = e.target.value;
+                        }
+                        setParam('vencimientosPorCuota', nextMap);
+                      }}
+                      className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white font-mono outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </details>
         </FormSeccion>
 
         {/* ── 2. SECCIÓN: FOTOS Y PLANOS (Hasta 4 imágenes) ────────────────── */}

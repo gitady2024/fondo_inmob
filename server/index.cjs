@@ -8,6 +8,32 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {
+  REMITENTE_DEFAULT,
+  evaluarYEnviarAlertas,
+  construirTextoCuotaVencida,
+  construirTextoPrevio10Dias
+} = require('./alertasEngine.cjs');
+
+// Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
+for (const envName of ['.env', '.env.local']) {
+  const envPath = path.join(__dirname, '..', envName);
+  if (fs.existsSync(envPath)) {
+    try {
+      const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx > 0) {
+          const k = trimmed.slice(0, eqIdx).trim();
+          const v = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, '');
+          if (!process.env[k]) process.env[k] = v;
+        }
+      }
+    } catch {}
+  }
+}
 
 // Configuración general
 const PORT = process.env.PORT || 3001;
@@ -117,7 +143,8 @@ const INITIAL_DATABASE = {
   ],
   mensajes: [],
   preinscripciones: [],
-  cuotasPagos: {}
+  cuotasPagos: {},
+  alertasEnviadas: []
 };
 
 // =========================================================================
@@ -555,6 +582,84 @@ const server = http.createServer(async (req, res) => {
     }
 
     // -----------------------------------------------------------------------
+    // ALERTAS AUTOMÁTICAS Y RECORDATORIOS POR EMAIL (gestion.inverfondo@gmail.com)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/alertas' && method === 'GET') {
+      const smtpConfigurado = Boolean(process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD);
+      return sendJson(res, 200, {
+        remitente: process.env.SMTP_USER || REMITENTE_DEFAULT,
+        smtpConfigurado,
+        alertas: DB.alertasEnviadas || []
+      });
+    }
+
+    if (pathname === '/api/alertas/ejecutar' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      const resultado = await evaluarYEnviarAlertas(DB, {
+        hoyIso: body?.hoyIso
+      });
+      if (resultado.generadas > 0) {
+        saveDatabaseAtomic(DB);
+      }
+      return sendJson(res, 200, resultado);
+    }
+
+    if (pathname === '/api/alertas/enviar-manual' && method === 'POST') {
+      const { fondoId, fondoNombre, socioId, socioNombre, socioEmail, nroCuota, fechaVencimiento, tipo = 'cuota_vencida' } =
+        await parseJsonBody(req);
+      const texto =
+        tipo === 'previo_10_dias'
+          ? construirTextoPrevio10Dias(socioNombre || 'Socio', fondoNombre || 'Inverfondo', fechaVencimiento || '')
+          : construirTextoCuotaVencida(socioNombre || 'Socio', fondoNombre || 'Inverfondo');
+      const asunto =
+        tipo === 'previo_10_dias'
+          ? `Recordatorio de Vencimiento Cuota #${nroCuota || 1} - ${fondoNombre || 'Inverfondo'}`
+          : `AVISO DE CUOTA VENCIDA #${nroCuota || 1} - ${fondoNombre || 'Inverfondo'}`;
+
+      const nodemailer = require('nodemailer');
+      const user = process.env.SMTP_USER || REMITENTE_DEFAULT;
+      const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
+      let estadoEmail = 'pendiente_smtp';
+      let errorEmail = null;
+      if (pass && socioEmail) {
+        try {
+          const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+          await transporter.sendMail({
+            from: `"Inverfondo - Gestión Fiduciaria" <${user}>`,
+            to: socioEmail,
+            subject: asunto,
+            text: texto
+          });
+          estadoEmail = 'enviado';
+        } catch (err) {
+          estadoEmail = 'error';
+          errorEmail = err?.message || String(err);
+        }
+      }
+
+      if (!DB.alertasEnviadas) DB.alertasEnviadas = [];
+      const registro = {
+        id: `alerta-manual-${Date.now()}`,
+        tipo,
+        fondoId: fondoId || 'default',
+        fondoNombre: fondoNombre || 'Inverfondo',
+        socioId,
+        socioNombre: socioNombre || 'Socio',
+        socioEmail: socioEmail || '',
+        nroCuota: Number(nroCuota) || 1,
+        fechaVencimiento: fechaVencimiento || '',
+        asunto,
+        texto,
+        estadoEmail,
+        errorEmail,
+        fechaEnvio: new Date().toISOString()
+      };
+      DB.alertasEnviadas.unshift(registro);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, registro);
+    }
+
+    // -----------------------------------------------------------------------
     // BACKUP DESCARGABLE (ADMIN)
     // -----------------------------------------------------------------------
     if (pathname === '/api/backup' && method === 'GET') {
@@ -569,11 +674,26 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// Iniciar servidor
+// Iniciar servidor y programador automático de alertas (cada 30 min, cubriendo 00:00 hs)
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`====================================================`);
   console.log(`🚀 INVERFONDO - SERVIDOR CENTRAL ACTIVO EN PUERTO ${PORT}`);
   console.log(`📁 Base de datos local: ${DB_FILE}`);
   console.log(`🌐 Health check: http://localhost:${PORT}/api/health`);
   console.log(`====================================================`);
+
+  const correrAlertasProgramadas = async () => {
+    try {
+      const res = await evaluarYEnviarAlertas(DB);
+      if (res.generadas > 0) {
+        saveDatabaseAtomic(DB);
+        console.log(`📧 Alertas automáticas generadas (${res.hoyIso}): ${res.generadas} (Enviadas por email: ${res.enviadasEmail})`);
+      }
+    } catch (err) {
+      console.error('Error en programador de alertas:', err);
+    }
+  };
+
+  setTimeout(correrAlertasProgramadas, 5000);
+  setInterval(correrAlertasProgramadas, 30 * 60 * 1000);
 });

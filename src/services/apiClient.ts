@@ -333,3 +333,82 @@ export async function apiSubirComprobanteCuota(
     return false;
   }
 }
+
+
+// =========================================================================
+// ALERTAS AUTOMÁTICAS Y RECORDATORIOS POR EMAIL
+// =========================================================================
+
+export interface AlertaEnviadaRegistro {
+  id: string;
+  tipo: 'previo_10_dias' | 'cuota_vencida';
+  fondoId: string;
+  fondoNombre: string;
+  socioId: number;
+  socioNombre: string;
+  socioEmail: string;
+  nroCuota: number;
+  fechaVencimiento: string;
+  asunto: string;
+  texto: string;
+  estadoEmail: 'enviado' | 'pendiente_smtp' | 'error';
+  errorEmail?: string | null;
+  fechaEnvio: string;
+}
+
+export async function apiGetAlertas(): Promise<{
+  remitente: string;
+  smtpConfigurado: boolean;
+  alertas: AlertaEnviadaRegistro[];
+} | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/alertas`, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiEjecutarAlertas(hoyIso?: string): Promise<{
+  hoyIso: string;
+  generadas: number;
+  enviadasEmail: number;
+  pendientesSmtp: number;
+  alertas: AlertaEnviadaRegistro[];
+} | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/alertas/ejecutar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(hoyIso ? { hoyIso } : {})
+    }, 10000);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiEnviarAlertaManual(payload: {
+  fondoId: string;
+  fondoNombre: string;
+  socioId: number;
+  socioNombre: string;
+  socioEmail: string;
+  nroCuota: number;
+  fechaVencimiento: string;
+  tipo?: 'previo_10_dias' | 'cuota_vencida';
+}): Promise<AlertaEnviadaRegistro | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/alertas/enviar-manual`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }, 8000);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
