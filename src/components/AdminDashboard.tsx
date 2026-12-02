@@ -124,6 +124,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }>({ remitente: 'gestion.inverfondo@gmail.com', smtpConfigurado: false, alertas: [] });
   const [ejecutandoAlertas, setEjecutandoAlertas] = useState<boolean>(false);
 
+  const cargarAlertas = useCallback(async () => {
+    const res = await apiGetAlertas();
+    if (res) {
+      setAlertasData(res);
+    }
+  }, []);
+
+  // Verificar estado del Servidor Central AWS Lightsail
+  useEffect(() => {
+    checkBackendHealth().then((res) => {
+      setBackendStatus({ online: res.online, checked: true });
+    });
+  }, []);
+
+  // Dejar como vigentes únicamente las Obras en Marcha reales (excluyendo cualquier simulación)
+  const fondosVigentes = useMemo(() => {
+    const soloObras = fondosList.filter((f) => !esSimulacion(f));
+    return soloObras.length > 0 ? soloObras : [currentFondo];
+  }, [fondosList, currentFondo]);
+
+  // Si el fondo activo es una simulación temporal, conmutar inmediatamente a la primera Obra en Marcha real
+  useEffect(() => {
+    if (esSimulacion(currentFondo) && fondosVigentes.length > 0 && !esSimulacion(fondosVigentes[0])) {
+      onSelectFondo(fondosVigentes[0].id);
+    }
+  }, [currentFondo, fondosVigentes, onSelectFondo]);
+
+  // Cuando el padre pide ir al simulador (ej. botón "Simular Plan"), actualizar el módulo activo
+  useEffect(() => {
+    if (initialModule && initialModule !== 'cobranzas') {
+      setActiveModule(initialModule);
+    }
+  }, [initialModule]);
+
+
+  const [cuotasList, setCuotasList] = useState<AdminCuotaRow[]>([]);
+
   // Agrupación de socios impagos (con al menos una cuota vencida)
   const sociosImpagosList = useMemo(() => {
     const usuarios = getUsuariosRegistrados();
@@ -169,43 +206,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     return Array.from(map.values()).sort((a, b) => b.montoAdeudado - a.montoAdeudado);
   }, [cuotasList]);
-
-  const cargarAlertas = useCallback(async () => {
-    const res = await apiGetAlertas();
-    if (res) {
-      setAlertasData(res);
-    }
-  }, []);
-
-  // Verificar estado del Servidor Central AWS Lightsail
-  useEffect(() => {
-    checkBackendHealth().then((res) => {
-      setBackendStatus({ online: res.online, checked: true });
-    });
-  }, []);
-
-  // Dejar como vigentes únicamente las Obras en Marcha reales (excluyendo cualquier simulación)
-  const fondosVigentes = useMemo(() => {
-    const soloObras = fondosList.filter((f) => !esSimulacion(f));
-    return soloObras.length > 0 ? soloObras : [currentFondo];
-  }, [fondosList, currentFondo]);
-
-  // Si el fondo activo es una simulación temporal, conmutar inmediatamente a la primera Obra en Marcha real
-  useEffect(() => {
-    if (esSimulacion(currentFondo) && fondosVigentes.length > 0 && !esSimulacion(fondosVigentes[0])) {
-      onSelectFondo(fondosVigentes[0].id);
-    }
-  }, [currentFondo, fondosVigentes, onSelectFondo]);
-
-  // Cuando el padre pide ir al simulador (ej. botón "Simular Plan"), actualizar el módulo activo
-  useEffect(() => {
-    if (initialModule && initialModule !== 'cobranzas') {
-      setActiveModule(initialModule);
-    }
-  }, [initialModule]);
-
-
-  const [cuotasList, setCuotasList] = useState<AdminCuotaRow[]>([]);
   const [healthData, setHealthData] = useState<AdminFondoHealth>({
     capitalRecaudado: 0,
     capitalPendiente: 0,
