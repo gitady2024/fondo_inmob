@@ -39,6 +39,16 @@ describe('SocioPortal: Formateadores de Moneda y Fechas (Estilo Fintech ARS)', (
     expect(cuentaActiva.badgeTexto).not.toContain('Invitado');
     expect(cuentaActiva.kpiEstadoBadge).toBe('Cuenta Activa');
 
+    const socioRegistradoSinAdmision = obtenerPresentacionPortal(
+      { id: 'u2', role: 'socio', nombre: 'Juan Socio', email: 'vaenmoto@gmail.com', isGuest: false },
+      false,
+      1,
+      { esNombreReal: true, nombreVisible: 'Juan Socio' }
+    );
+    expect(socioRegistradoSinAdmision.titulo).toBe('Bienvenido, Juan Socio');
+    expect(socioRegistradoSinAdmision.badgeTexto).toBe('🔵 Cuenta Activa • Simulador');
+    expect(socioRegistradoSinAdmision.kpiEstadoBadge).toBe('Cuenta Activa');
+
     const invitado = obtenerPresentacionPortal(
       { id: 'guest', role: 'socio', nombre: 'Inversor Invitado', email: '', isGuest: true },
       false,

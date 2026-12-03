@@ -87,7 +87,7 @@ export const App: React.FC = () => {
   }, [currentUser]);
 
   // Si el usuario tiene rol 'socio' pero aún no cumple los requisitos fiduciarios (Art. 1666 CCCN),
-  // entra protegido en Modo Invitado / Prospecto con invitaciones a completar requisitos
+  // conserva su identidad de cuenta activa (sin isGuest forzado) pero sin unidad fija asignada hasta ser admitido
   const currentUserEfectivo = useMemo(() => {
     if (!currentUser) return null;
     if (currentUser.role === 'socio') {
@@ -95,7 +95,7 @@ export const App: React.FC = () => {
       if (!verif.esAprobado) {
         return {
           ...currentUser,
-          isGuest: true,
+          isGuest: Boolean(currentUser.isGuest),
           socioId: undefined, // Nunca tiene unidad fija asignada hasta ser admitido formalmente
           estadoSocio: verif.estado
         };
