@@ -573,6 +573,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             )}
 
+            {/* Mensajería Fiduciaria (Acceso Directo) */}
+            <div className="self-end">
+              <button
+                type="button"
+                onClick={() => setActiveModule('mensajeria')}
+                className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap ${
+                  activeModule === 'mensajeria'
+                    ? 'bg-purple-600 border-purple-500 text-white shadow-purple-600/30'
+                    : 'bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 hover:text-white border-purple-500/40'
+                }`}
+                title="Abrir Mensajería Fiduciaria con Socios"
+              >
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span>Mensajería</span>
+                {unreadCount > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-extrabold animate-pulse">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
             {/* Salir de la cuenta */}
             {onSignOut && (
               <div className="self-end">
@@ -718,19 +740,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ==================================================================== */}
       {/* 3. BARRA DE NAVEGACIÓN DE MÓDULOS DEL ADMINISTRADOR                  */}
       {/* ==================================================================== */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap bg-slate-900 border border-slate-800 p-1.5 rounded-2xl gap-1.5 sm:gap-2 shadow-lg no-print">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-center bg-slate-900 border border-slate-800 p-1.5 rounded-2xl gap-1.5 sm:gap-2 shadow-lg no-print">
         <button
           onClick={() => setActiveModule('cobranzas')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'cobranzas'
               ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <Wallet className="w-4 h-4" />
+          <Wallet className="w-4 h-4 shrink-0" />
           <span>Gestión de Cobranzas</span>
           {healthData.cantidadMorosos > 0 && (
-            <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-extrabold animate-pulse">
+            <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-extrabold animate-pulse shrink-0">
               {healthData.cantidadMorosos}
             </span>
           )}
@@ -738,115 +760,98 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         <button
           onClick={() => setActiveModule('socios')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'socios'
               ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <Users className="w-4 h-4" />
+          <Users className="w-4 h-4 shrink-0" />
           <span>Gestión de Socios</span>
         </button>
 
         <button
           onClick={() => setActiveModule('usuarios')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'usuarios'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <Key className="w-4 h-4" />
+          <Key className="w-4 h-4 shrink-0" />
           <span>Usuarios y Accesos</span>
         </button>
 
         <button
           onClick={() => setActiveModule('simulador')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'simulador'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <Calculator className="w-4 h-4" />
+          <Calculator className="w-4 h-4 shrink-0" />
           <span>Simulador Financiero</span>
         </button>
 
         <button
           onClick={() => setActiveModule('negocio')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'negocio'
               ? 'bg-teal-600 text-white shadow-md shadow-teal-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
+          <TrendingUp className="w-4 h-4 shrink-0" />
           <span>Gestión del Negocio (P&L)</span>
         </button>
 
         <button
           onClick={() => setActiveModule('informes')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'informes'
               ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <BarChart3 className="w-4 h-4" />
+          <BarChart3 className="w-4 h-4 shrink-0" />
           <span>Informes</span>
         </button>
 
         <button
           onClick={() => setActiveModule('recibos')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'recibos'
               ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <FileText className="w-4 h-4" />
+          <FileText className="w-4 h-4 shrink-0" />
           <span>Recibos y Facturas</span>
         </button>
 
         <button
           onClick={() => setActiveModule('marketing')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'marketing'
               ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <Rocket className="w-4 h-4" />
+          <Rocket className="w-4 h-4 shrink-0" />
           <span>Marketing IA</span>
         </button>
 
         <button
           onClick={() => setActiveModule('tecnico')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+          className={`col-span-2 sm:col-span-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'tecnico'
               ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <HardHat className="w-4 h-4" />
+          <HardHat className="w-4 h-4 shrink-0" />
           <span>Gestión Técnica</span>
-        </button>
-
-        <button
-          onClick={() => setActiveModule('mensajeria')}
-          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-            activeModule === 'mensajeria'
-              ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span>Mensajería Fiduciaria</span>
-          {unreadCount > 0 && (
-            <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-extrabold animate-pulse">
-              {unreadCount}
-            </span>
-          )}
         </button>
       </div>
 
