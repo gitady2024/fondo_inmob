@@ -79,6 +79,48 @@ interface PortalSocioProps {
   onSolicitudEnviada?: (usuarioActualizado: UserProfile) => void;
 }
 
+export function obtenerPresentacionPortal(
+  user: UserProfile,
+  esSocioAprobado: boolean,
+  socioId: number,
+  infoNombre: { esNombreReal: boolean; nombreVisible: string }
+) {
+  if (user.isGuest) {
+    return {
+      titulo: 'Hola, Inversor Invitado',
+      badgeTipo: 'invitado' as const,
+      badgeTexto: '⚪ Modo Invitado / Prospecto',
+      kpiEstadoBadge: user.estadoSocio === 'pendiente_aprobacion' ? 'En Revisión' : 'Modo Invitado',
+    };
+  }
+
+  const nombre = infoNombre.esNombreReal ? infoNombre.nombreVisible : 'Socio Inversor';
+  if (esSocioAprobado) {
+    return {
+      titulo: `Bienvenido, ${nombre}`,
+      badgeTipo: 'aprobado' as const,
+      badgeTexto: `🟢 Suscripción Activa • Unidad D${socioId}`,
+      kpiEstadoBadge: 'Socio Pleno',
+    };
+  }
+
+  if (user.estadoSocio === 'pendiente_aprobacion') {
+    return {
+      titulo: `Bienvenido, ${nombre}`,
+      badgeTipo: 'revision' as const,
+      badgeTexto: '🟡 Solicitud en Revisión',
+      kpiEstadoBadge: 'En Revisión',
+    };
+  }
+
+  return {
+    titulo: `Bienvenido, ${nombre}`,
+    badgeTipo: 'cuenta_activa' as const,
+    badgeTexto: '🔵 Cuenta Activa • Simulador',
+    kpiEstadoBadge: 'Cuenta Activa',
+  };
+}
+
 export const PortalSocio: React.FC<PortalSocioProps> = ({
   user,
   currentFondo,
@@ -150,6 +192,10 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
 
   // Nombre legible garantizado (evita exponer el prefijo del correo en lugar de un nombre)
   const infoNombre = useMemo(() => obtenerNombreVisible(user), [user]);
+  const presentacion = useMemo(
+    () => obtenerPresentacionPortal(user, esSocioAprobado, socioId, infoNombre),
+    [user, esSocioAprobado, socioId, infoNombre]
+  );
 
   // Estados Formulario Solicitud de Admisión / Completar Requisitos de Socio
   const [showModalAdmision, setShowModalAdmision] = useState<boolean>(false);
@@ -692,25 +738,25 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-indigo-600/30">
                 {esSocioAprobado ? `D${socioId}` : <User className="w-6 h-6 text-white" />}
               </div>
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="text-center sm:text-left">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                    Hola, {infoNombre.esNombreReal ? infoNombre.nombreVisible : 'Socio Inversor'}
+                    {presentacion.titulo}
                   </h2>
-                  {esSocioAprobado ? (
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-emerald-500/15 border-emerald-500/30 text-emerald-300">
-                      🟢 Suscripción Activa • Unidad D{socioId}
-                    </span>
-                  ) : user.estadoSocio === 'pendiente_aprobacion' ? (
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-500/15 border-amber-500/30 text-amber-300 flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-amber-400" />
-                      <span>🟡 Solicitud en Revisión</span>
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-indigo-500/15 border-indigo-500/30 text-indigo-300">
-                      ⚪ Modo Invitado / Prospecto
-                    </span>
-                  )}
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap inline-flex items-center gap-1 ${
+                      presentacion.badgeTipo === 'aprobado'
+                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                        : presentacion.badgeTipo === 'revision'
+                        ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                        : presentacion.badgeTipo === 'cuenta_activa'
+                        ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                        : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300'
+                    }`}
+                  >
+                    {presentacion.badgeTipo === 'revision' && <Clock className="w-3 h-3 text-amber-400 shrink-0" />}
+                    <span>{presentacion.badgeTexto}</span>
+                  </span>
                 </div>
                 {esSocioAprobado ? (
                   <p className="text-xs text-slate-400 mt-0.5">
@@ -915,12 +961,14 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                     <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
                     Admisión Fiduciaria
                   </span>
-                  <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ${
+                  <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${
                     user.estadoSocio === 'pendiente_aprobacion'
                       ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                      : !user.isGuest
+                      ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
                       : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300'
                   }`}>
-                    {user.estadoSocio === 'pendiente_aprobacion' ? 'En Revisión' : 'Modo Invitado'}
+                    {presentacion.kpiEstadoBadge}
                   </span>
                 </div>
                 <div className="mt-2">
