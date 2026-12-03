@@ -85,7 +85,8 @@ export function obtenerPresentacionPortal(
   socioId: number,
   infoNombre: { esNombreReal: boolean; nombreVisible: string }
 ) {
-  if (user.isGuest) {
+  const esVisitante = user.id === 'invitado' || (!user.email && Boolean(user.isGuest));
+  if (esVisitante) {
     return {
       titulo: 'Hola, Inversor Invitado',
       badgeTipo: 'invitado' as const,

@@ -90,18 +90,23 @@ export const App: React.FC = () => {
   // conserva su identidad de cuenta activa (sin isGuest forzado) pero sin unidad fija asignada hasta ser admitido
   const currentUserEfectivo = useMemo(() => {
     if (!currentUser) return null;
+    const esVisitanteAnonimo =
+      currentUser.id === 'invitado' || (!currentUser.email && Boolean(currentUser.isGuest));
     if (currentUser.role === 'socio') {
       const verif = verificarEstadoSocio(currentUser);
       if (!verif.esAprobado) {
         return {
           ...currentUser,
-          isGuest: Boolean(currentUser.isGuest),
+          isGuest: esVisitanteAnonimo,
           socioId: undefined, // Nunca tiene unidad fija asignada hasta ser admitido formalmente
           estadoSocio: verif.estado
         };
       }
     }
-    return currentUser;
+    return {
+      ...currentUser,
+      isGuest: esVisitanteAnonimo
+    };
   }, [currentUser]);
   const [loginInitialRole, setLoginInitialRole] = useState<UserRole>('admin');
   const [isLoginOpen, setIsLoginOpen] = useState<boolean>(false);

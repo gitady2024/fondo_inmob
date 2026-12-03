@@ -138,7 +138,7 @@ export const useAuth = (): UseAuthReturn => {
       nombre: realNombre,
       email: authUser.email || '',
       socioId: socioIdFinal,
-      isGuest: resolvedRole === 'socio' ? !esSocioAprobado : false,
+      isGuest: false,
       estadoSocio: resolvedRole === 'socio' ? (esSocioAprobado ? 'aprobado' : 'prospecto') : undefined,
       especialidad: localMatch?.especialidad || authUser.user_metadata?.especialidad
     };
@@ -205,7 +205,7 @@ export const useAuth = (): UseAuthReturn => {
           nombre: u.nombre,
           email: u.email,
           socioId: esSocioAprobado ? u.socioId : undefined,
-          isGuest: u.role === 'socio' ? !esSocioAprobado : false,
+          isGuest: false,
           estadoSocio: u.role === 'socio' ? (esSocioAprobado ? 'aprobado' : (u.estadoSocio || 'prospecto')) : undefined,
           especialidad: u.especialidad
         };
@@ -259,7 +259,7 @@ export const useAuth = (): UseAuthReturn => {
         nombre: localMatch.nombre,
         email: localMatch.email,
         socioId: esSocioAprobado ? localMatch.socioId : undefined,
-        isGuest: localMatch.role === 'socio' ? !esSocioAprobado : false,
+        isGuest: false,
         estadoSocio: localMatch.role === 'socio' ? (esSocioAprobado ? 'aprobado' : ((localMatch as any).estadoSocio || 'prospecto')) : undefined,
         especialidad: localMatch.especialidad
       };
@@ -321,7 +321,7 @@ export const useAuth = (): UseAuthReturn => {
       nombre: nombre || normEmail.split('@')[0],
       email: normEmail,
       socioId: undefined,
-      isGuest: roleParam === 'socio',
+      isGuest: false,
       estadoSocio: roleParam === 'socio' ? 'prospecto' : undefined,
       especialidad: especialidad || (roleParam === 'tecnico' ? 'Dirección de Obra y Certificaciones' : undefined)
     };

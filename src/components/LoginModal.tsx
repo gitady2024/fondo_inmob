@@ -123,7 +123,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             nombre: finalNombre,
             email: normEmail,
             socioId: tieneUnidadOficial ? match?.socioId : undefined,
-            isGuest: finalRole === 'socio' ? !tieneUnidadOficial : false,
+            isGuest: false,
             estadoSocio: finalRole === 'socio' ? (tieneUnidadOficial ? 'aprobado' : (match?.estadoSocio || 'prospecto')) : undefined,
             dni: match?.dni,
             domicilio: match?.domicilio,
@@ -159,7 +159,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             nombre: nombre || normEmail.split('@')[0],
             email: normEmail,
             socioId: undefined,
-            isGuest: selectedRole === 'socio',
+            isGuest: false,
             estadoSocio: selectedRole === 'socio' ? 'prospecto' : undefined,
             especialidad: selectedRole === 'tecnico' ? especialidad : undefined
           });

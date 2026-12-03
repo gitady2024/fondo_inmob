@@ -378,7 +378,7 @@ const server = http.createServer(async (req, res) => {
         passwordHash: hashPassword(password),
         nombre: nombre.trim(),
         role: 'socio',
-        isGuest: true,
+        isGuest: false,
         estadoSocio: 'prospecto',
         socioId: undefined,
         activo: true,
