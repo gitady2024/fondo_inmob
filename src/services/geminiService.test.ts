@@ -184,4 +184,16 @@ describe('geminiService - Asesor Virtual de Inverfondo', () => {
     expect(res.sender).toBe('assistant');
     expect(res.text).toContain('15.000');
   });
+
+  it('informa correctamente sobre recibos provisorios, factura oficial y recordatorios en prompt y motor local', () => {
+    const sysPrompt = construirSystemPrompt(dummyObras);
+    expect(sysPrompt).toContain('RECIBOS PROVISORIOS Y FACTURACIÓN OFICIAL');
+    expect(sysPrompt).toContain('Mis Recibos');
+    expect(sysPrompt).toContain('CUMPLIMIENTO PUBLICITARIO');
+
+    const local = responderConMotorLocal('¿Cómo recibo mi recibo y la factura oficial?', dummyObras);
+    expect(local.text).toContain('Recibo de Pago Provisorio');
+    expect(local.text).toContain('Factura Oficial');
+    expect(local.text).toContain('Mis Recibos');
+  });
 });

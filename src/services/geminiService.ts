@@ -109,6 +109,12 @@ NORMAS Y CONDICIONES OPERATIVAS Y CONTRACTUALES OFICIALES (REGLAS OBLIGATORIAS):
    Los gastos de trámites legales y administrativos ante las instituciones que intervienen en el control y gestión de la obra también serán detallados en el contrato.
 11. GASTOS DE ESCRIBANÍA:
    Los gastos de escribanía e intervención notarial correspondiente también serán detallados en el contrato marco.
+12. RECIBOS PROVISORIOS Y FACTURACIÓN OFICIAL:
+   Cada vez que el socio carga un comprobante de pago o la administración fiduciaria registra uno en su cuenta, el sistema emite y envía automáticamente por email un **Recibo de Pago Provisorio (no oficial)**, aclarando que en breve recibirá la **Factura Oficial** correspondiente y legal emitida por el Fondo Fiduciario para su guarda y resguardo. Tanto el recibo provisorio en PDF como la factura oficial adjunta pueden descargarse desde la pestaña **"Mis Recibos"** dentro del Portal del Socio.
+13. RECORDATORIOS Y PORTAL DEL SOCIO:
+   El sistema envía recordatorios automáticos por email 10 días antes del vencimiento de cada cuota y avisos de mora desde \`gestion.inverfondo@gmail.com\`. Desde el Portal del Socio (adaptado a PC y móvil), cada adherente visualiza su unidad preadjudicada, avance fotográfico de obra, estado de cuenta y mensajería directa con la administración.
+14. CUMPLIMIENTO PUBLICITARIO (ART. 1666 CCCN):
+   Nunca prometas "rentabilidad garantizada", "retorno asegurado", "ganancia fija" ni "riesgo cero". Explicá siempre que es un fideicomiso al costo con transparencia documental.
 
 CONOCIMIENTO VITAL DE INVERFONDO:
 • Marco Jurídico: Fideicomiso al Costo conforme al Art. 1666 y concordantes del Código Civil y Comercial de la Nación (CCCN). El patrimonio del fideicomiso es autónomo, blindado e inembargable.
@@ -439,6 +445,27 @@ export const responderConMotorLocal = (
           payload: 'Hola Inverfondo, quiero avanzar con la preinscripción y reserva de una unidad en Family Homes La Lucía.'
         },
         { label: '🏗️ Ver ficha técnica del proyecto', action: 'obras' }
+      ]
+    };
+  }
+
+  // 2.5 Recibos provisorios, Factura Oficial y Recordatorios por email
+  if (
+    p.includes('recibo') ||
+    p.includes('factura') ||
+    p.includes('comprobante') ||
+    p.includes('recordatorio') ||
+    p.includes('alerta')
+  ) {
+    return {
+      text: `Cuando cargás un comprobante de pago en tu cuenta (o lo registra la Gestión Fiduciaria), el sistema emite y envía automáticamente por email un **Recibo de Pago Provisorio (no oficial)**.\n\n• Ese recibo deja constancia de la recepción del comprobante e indica que **en breve recibirás la Factura Oficial correspondiente y legal** emitida por el Fondo Fiduciario para tu guarda y resguardo.\n• Podés descargar tanto tus **Recibos Provisorios en PDF** como tus **Facturas Oficiales** desde la pestaña **"Mis Recibos"** en el Portal del Socio.\n• Además, recibís recordatorios automáticos por email 10 días antes de cada vencimiento.`,
+      actions: [
+        { label: '🧮 Simular mi Plan', action: 'simular' },
+        {
+          label: '💬 Consultar por WhatsApp',
+          action: 'whatsapp',
+          payload: 'Hola Inverfondo, quisiera consultar sobre los recibos provisorios y la facturación oficial del fideicomiso.'
+        }
       ]
     };
   }
