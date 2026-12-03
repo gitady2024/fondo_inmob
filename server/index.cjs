@@ -26,7 +26,10 @@ const {
   ensureMarketingDB,
   evaluarComplianceArt1666,
   generarCampanaMultiAgente,
-  calcularLeadScoring
+  calcularLeadScoring,
+  generarGrillaEditorialSemanal,
+  evaluarAlertasYProtocoloAB,
+  despacharWebhookCampana
 } = require('./marketingEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
@@ -749,6 +752,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         config: DB.marketingConfig,
         campanas: DB.campanasMarketing,
+        calendario: DB.calendarioMarketing || [],
+        alertas: evaluarAlertasYProtocoloAB(DB),
         eventos,
         leads,
         personas: BUYER_PERSONAS,
@@ -834,6 +839,51 @@ const server = http.createServer(async (req, res) => {
       if (DB.marketingEventos.length > 1000) DB.marketingEventos = DB.marketingEventos.slice(0, 1000);
       saveDatabaseAtomic(DB);
       return sendJson(res, 201, evento);
+    }
+
+    if (pathname === '/api/marketing/integraciones' && method === 'PUT') {
+      ensureMarketingDB(DB);
+      const body = await parseJsonBody(req);
+      DB.marketingConfig.integraciones = {
+        ...DB.marketingConfig.integraciones,
+        webhookUrl: String(body.webhookUrl || '').trim(),
+        metaPixelId: String(body.metaPixelId || '').trim(),
+        linkedinPartnerId: String(body.linkedinPartnerId || '').trim(),
+        whatsappCloudEnabled: Boolean(body.whatsappCloudEnabled),
+      };
+      DB.marketingConfig.actualizadoEn = new Date().toISOString();
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, DB.marketingConfig);
+    }
+
+    if (pathname.startsWith('/api/marketing/calendario/generar/') && method === 'POST') {
+      ensureMarketingDB(DB);
+      const campanaId = decodeURIComponent(pathname.replace('/api/marketing/calendario/generar/', ''));
+      const result = generarGrillaEditorialSemanal(DB, campanaId);
+      if (result.error) return sendJson(res, 404, result);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, result);
+    }
+
+    if (pathname.startsWith('/api/marketing/calendario/') && method === 'PUT') {
+      ensureMarketingDB(DB);
+      const itemId = decodeURIComponent(pathname.replace('/api/marketing/calendario/', ''));
+      const body = await parseJsonBody(req);
+      const idx = DB.calendarioMarketing.findIndex((p) => p.id === itemId);
+      if (idx === -1) return sendJson(res, 404, { error: 'Pieza editorial no encontrada' });
+      DB.calendarioMarketing[idx] = { ...DB.calendarioMarketing[idx], ...body };
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, DB.calendarioMarketing[idx]);
+    }
+
+    if (pathname.startsWith('/api/marketing/campanas/') && pathname.endsWith('/despachar-webhook') && method === 'POST') {
+      ensureMarketingDB(DB);
+      const campanaId = decodeURIComponent(
+        pathname.replace('/api/marketing/campanas/', '').replace('/despachar-webhook', '')
+      );
+      const result = await despacharWebhookCampana(DB, campanaId);
+      if (result.error) return sendJson(res, 400, result);
+      return sendJson(res, 200, result);
     }
 
     // -----------------------------------------------------------------------

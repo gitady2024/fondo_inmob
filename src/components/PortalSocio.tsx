@@ -29,6 +29,7 @@ import {
 } from '../services/userService';
 import { subirComprobanteCuotaMensual } from '../services/adminService';
 import { apiGetRecibos, type ReciboProvisorioRegistro } from '../services/apiClient';
+import { trackMarketingFunnelEvent } from '../services/marketingAttribution';
 import { descargarPdfReciboProvisorio } from './RecibosAdmin';
 import {
   Building2,
@@ -125,6 +126,13 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
       setActiveTab(initialTab);
     }
   }, [initialTab]);
+
+  // Tracking silencioso de embudo (el backend lo ignora mientras Marketing esté en Stand-by)
+  useEffect(() => {
+    if (user.isGuest && activeTab === 'simulacion') {
+      trackMarketingFunnelEvent('simulador_iniciado', currentFondo.id);
+    }
+  }, [user.isGuest, activeTab, currentFondo.id]);
 
   // Estados UI y Modales
   const [showModalPago, setShowModalPago] = useState<boolean>(false);

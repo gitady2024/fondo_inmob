@@ -17,6 +17,12 @@ const DEFAULT_MARKETING_CONFIG = {
   cacObjetivoUsd: 350,
   cplObjetivoUsd: 18,
   actualizadoEn: null,
+  integraciones: {
+    webhookUrl: '',
+    metaPixelId: '',
+    linkedinPartnerId: '',
+    whatsappCloudEnabled: false,
+  },
 };
 
 const BUYER_PERSONAS = [
@@ -95,13 +101,19 @@ const CLAIMS_POLICY = {
 
 function ensureMarketingDB(DB) {
   if (!DB.marketingConfig) {
-    DB.marketingConfig = { ...DEFAULT_MARKETING_CONFIG };
+    DB.marketingConfig = { ...DEFAULT_MARKETING_CONFIG, integraciones: { ...DEFAULT_MARKETING_CONFIG.integraciones } };
+  }
+  if (!DB.marketingConfig.integraciones) {
+    DB.marketingConfig.integraciones = { ...DEFAULT_MARKETING_CONFIG.integraciones };
   }
   if (!Array.isArray(DB.campanasMarketing)) {
     DB.campanasMarketing = [];
   }
   if (!Array.isArray(DB.marketingEventos)) {
     DB.marketingEventos = [];
+  }
+  if (!Array.isArray(DB.calendarioMarketing)) {
+    DB.calendarioMarketing = [];
   }
   return DB;
 }
@@ -360,6 +372,122 @@ function calcularLeadScoring(preinscripcion, eventos = []) {
   return { score, categoria, razones };
 }
 
+function generarGrillaEditorialSemanal(DB, campanaId) {
+  ensureMarketingDB(DB);
+  const campana = DB.campanasMarketing.find((c) => c.id === campanaId);
+  if (!campana) return { error: 'Campaña no encontrada' };
+
+  const plan = [
+    { diaOffset: 0, canal: 'linkedin', formato: 'Carrusel PDF (Art. 1666 CCCN)', variante: 'A', copy: campana.copiesPorCanal?.linkedin?.varianteA },
+    { diaOffset: 1, canal: 'instagram', formato: 'Reel Avance Real vs Render', variante: 'A', copy: campana.copiesPorCanal?.instagram?.varianteA },
+    { diaOffset: 2, canal: 'tiktok', formato: 'POV Vertical 30s (Hook 2s)', variante: 'A', copy: campana.copiesPorCanal?.tiktok?.varianteA },
+    { diaOffset: 3, canal: 'facebook', formato: 'Retargeting Simulador', variante: 'B', copy: campana.copiesPorCanal?.facebook?.varianteB },
+    { diaOffset: 4, canal: 'linkedin', formato: 'Conversation Ad al Simulador', variante: 'B', copy: campana.copiesPorCanal?.linkedin?.varianteB },
+    { diaOffset: 5, canal: 'instagram', formato: 'Stories Encuesta + Caja Preguntas', variante: 'B', copy: campana.copiesPorCanal?.instagram?.varianteB },
+    { diaOffset: 6, canal: 'tiktok', formato: 'Mito vs Realidad Pozo/Fideicomiso', variante: 'B', copy: campana.copiesPorCanal?.tiktok?.varianteB },
+  ];
+
+  const hoy = Date.now();
+  const nuevasPiezas = plan.map((item) => {
+    const fechaProg = new Date(hoy + item.diaOffset * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    return {
+      id: `cal-${crypto.randomBytes(4).toString('hex')}`,
+      campanaId: campana.id,
+      campanaNombre: campana.nombre,
+      fondoNombre: campana.fondoNombre,
+      canal: item.canal,
+      formato: item.formato,
+      variante: item.variante,
+      fechaProgramada: fechaProg,
+      estado: 'borrador', // 'borrador' | 'aprobado' | 'programado' | 'publicado'
+      copy: item.copy || '',
+      utmUrl: campana.utms?.[item.canal] || '',
+    };
+  });
+
+  DB.calendarioMarketing = [...nuevasPiezas, ...DB.calendarioMarketing.filter((p) => p.campanaId !== campana.id)];
+  return nuevasPiezas;
+}
+
+function evaluarAlertasYProtocoloAB(DB) {
+  ensureMarketingDB(DB);
+  const eventos = DB.marketingEventos || [];
+  const leads = (DB.preinscripciones || []).map((p) => ({ ...p, ...calcularLeadScoring(p, eventos) }));
+  const alertas = [];
+
+  if (!DB.marketingConfig.activo) {
+    alertas.push({
+      nivel: 'info',
+      titulo: 'Modo Stand-by activo',
+      detalle: 'Las alertas en vivo y webhooks externos permanecen pausados hasta presionar el Botón de Largada.',
+    });
+  }
+
+  const sims = eventos.filter((e) => e.tipo === 'simulador_iniciado' || e.tipo === 'simulador_completo').length;
+  if (sims >= 10 && leads.length === 0) {
+    alertas.push({
+      nivel: 'warning',
+      titulo: 'Caída de conversión Simulador → Preinscripción',
+      detalle: `Se detectaron ${sims} simulaciones sin preinscripciones. Revisar CTA del Simulador y retargeting.`,
+    });
+  }
+
+  const calientes = leads.filter((l) => l.categoria === 'caliente').length;
+  if (calientes > 0) {
+    alertas.push({
+      nivel: 'success',
+      titulo: `${calientes} prospecto(s) caliente(s) listos para WhatsApp`,
+      detalle: 'Priorizar contacto en los próximos 15 minutos con Toque 1.',
+    });
+  }
+
+  return alertas;
+}
+
+async function despacharWebhookCampana(DB, campanaId, options = {}) {
+  ensureMarketingDB(DB);
+  const campana = DB.campanasMarketing.find((c) => c.id === campanaId);
+  if (!campana) return { error: 'Campaña no encontrada' };
+
+  const payload = {
+    evento: 'inverfondo.campana.dispatch',
+    timestamp: new Date().toISOString(),
+    campanaId: campana.id,
+    nombre: campana.nombre,
+    fondoId: campana.fondoId,
+    fondoNombre: campana.fondoNombre,
+    canales: campana.canales,
+    utms: campana.utms,
+    copiesPorCanal: campana.copiesPorCanal,
+  };
+
+  if (!DB.marketingConfig.activo) {
+    return {
+      dryRun: true,
+      blockedByStandby: true,
+      mensaje: 'Simulación en Stand-by: el webhook no se envió porque el Botón de Largada aún está desactivado.',
+      payloadPreview: payload,
+    };
+  }
+
+  const webhookUrl = DB.marketingConfig.integraciones?.webhookUrl;
+  if (!webhookUrl) {
+    return { error: 'No hay Webhook URL configurado en Integraciones (Fase 3).' };
+  }
+
+  const fetchImpl = options.fetchImpl || fetch;
+  const resp = await fetchImpl(webhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return {
+    dryRun: false,
+    ok: resp.ok,
+    status: resp.status,
+  };
+}
+
 module.exports = {
   DEFAULT_MARKETING_CONFIG,
   BUYER_PERSONAS,
@@ -368,5 +496,8 @@ module.exports = {
   evaluarComplianceArt1666,
   generarCampanaMultiAgente,
   calcularLeadScoring,
+  generarGrillaEditorialSemanal,
+  evaluarAlertasYProtocoloAB,
+  despacharWebhookCampana,
   buildUtmLink,
 };

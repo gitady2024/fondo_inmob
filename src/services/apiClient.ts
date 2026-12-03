@@ -594,6 +594,13 @@ export async function apiAnularRecibo(reciboId: string, motivo: string): Promise
 // MARKETING DIGITAL MULTI-AGENTE & CRM (MODO STAND-BY / BOTÓN DE LARGADA)
 // =========================================================================
 
+export interface MarketingIntegraciones {
+  webhookUrl: string;
+  metaPixelId: string;
+  linkedinPartnerId: string;
+  whatsappCloudEnabled: boolean;
+}
+
 export interface MarketingConfig {
   activo: boolean;
   modo: 'standby' | 'activo';
@@ -601,6 +608,27 @@ export interface MarketingConfig {
   cacObjetivoUsd: number;
   cplObjetivoUsd: number;
   actualizadoEn: string | null;
+  integraciones?: MarketingIntegraciones;
+}
+
+export interface CalendarioPiezaEditorial {
+  id: string;
+  campanaId: string;
+  campanaNombre: string;
+  fondoNombre: string;
+  canal: string;
+  formato: string;
+  variante: 'A' | 'B';
+  fechaProgramada: string;
+  estado: 'borrador' | 'aprobado' | 'programado' | 'publicado';
+  copy: string;
+  utmUrl: string;
+}
+
+export interface MarketingAlerta {
+  nivel: 'info' | 'warning' | 'success';
+  titulo: string;
+  detalle: string;
 }
 
 export interface BuyerPersona {
@@ -682,6 +710,8 @@ export interface MarketingLeadScored {
 export interface MarketingStateResponse {
   config: MarketingConfig;
   campanas: CampanaMarketing[];
+  calendario?: CalendarioPiezaEditorial[];
+  alertas?: MarketingAlerta[];
   eventos: Array<{
     id: string;
     tipo: string;
@@ -792,5 +822,74 @@ export async function apiRegistrarEventoMarketing(evento: {
     }, 4000);
   } catch {
     // Silencioso para no afectar la UX pública ni en stand-by
+  }
+}
+
+export async function apiGuardarIntegracionesMarketing(
+  integraciones: MarketingIntegraciones
+): Promise<MarketingConfig | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/integraciones`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(integraciones)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiGenerarCalendarioEditorial(
+  campanaId: string
+): Promise<CalendarioPiezaEditorial[] | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/calendario/generar/${encodeURIComponent(campanaId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiActualizarPiezaCalendario(
+  itemId: string,
+  updates: Partial<CalendarioPiezaEditorial>
+): Promise<CalendarioPiezaEditorial | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/calendario/${encodeURIComponent(itemId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiDespacharWebhookCampana(campanaId: string): Promise<{
+  dryRun?: boolean;
+  blockedByStandby?: boolean;
+  mensaje?: string;
+  ok?: boolean;
+  status?: number;
+  error?: string;
+} | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/campanas/${encodeURIComponent(campanaId)}/despachar-webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    return await res.json();
+  } catch {
+    return null;
   }
 }

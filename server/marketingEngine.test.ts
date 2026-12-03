@@ -7,6 +7,9 @@ const {
   evaluarComplianceArt1666,
   generarCampanaMultiAgente,
   calcularLeadScoring,
+  generarGrillaEditorialSemanal,
+  evaluarAlertasYProtocoloAB,
+  despacharWebhookCampana,
 } = require('./marketingEngine.cjs');
 
 describe('marketingEngine - Centro Multi-Agente en Stand-by', () => {
@@ -69,5 +72,41 @@ describe('marketingEngine - Centro Multi-Agente en Stand-by', () => {
 
     const frio = calcularLeadScoring({ nombreApellido: 'Visitante' }, []);
     expect(frio.categoria).toBe('frio');
+  });
+
+  it('genera grilla editorial de 7 días y bloquea webhooks en modo stand-by (dry-run)', async () => {
+    const DB: any = {};
+    const campana = await generarCampanaMultiAgente(
+      DB,
+      { fondoId: 'f1', fondoNombre: 'La Lucía', personaId: 'ahorrista_usd' },
+      { skipRemoteAi: true }
+    );
+
+    const grilla = generarGrillaEditorialSemanal(DB, campana.id);
+    expect(Array.isArray(grilla)).toBe(true);
+    expect(grilla.length).toBe(7);
+    expect(DB.calendarioMarketing.length).toBe(7);
+
+    const alertas = evaluarAlertasYProtocoloAB(DB);
+    expect(alertas.some((a: any) => a.titulo.includes('Stand-by'))).toBe(true);
+
+    // Stand-by debe bloquear envío real de webhook y devolver dryRun: true
+    const dryRes = await despacharWebhookCampana(DB, campana.id);
+    expect(dryRes.dryRun).toBe(true);
+    expect(dryRes.blockedByStandby).toBe(true);
+
+    // Al activar Botón de Largada y configurar webhookUrl, debe despachar
+    DB.marketingConfig.activo = true;
+    DB.marketingConfig.integraciones.webhookUrl = 'https://hook.example.com/test';
+    let postedUrl = '';
+    const liveRes = await despacharWebhookCampana(DB, campana.id, {
+      fetchImpl: async (url: string) => {
+        postedUrl = url;
+        return { ok: true, status: 200 };
+      },
+    });
+    expect(liveRes.dryRun).toBe(false);
+    expect(liveRes.ok).toBe(true);
+    expect(postedUrl).toBe('https://hook.example.com/test');
   });
 });

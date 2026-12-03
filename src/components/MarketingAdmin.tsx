@@ -16,16 +16,24 @@ import {
   RefreshCw,
   Video,
   Share2,
+  Calendar,
+  Plug,
+  Send,
 } from 'lucide-react';
 import type { FondoGuardado } from '../services/fondoService';
 import {
   type MarketingStateResponse,
   type CampanaMarketing,
+  type CalendarioPiezaEditorial,
   apiGetMarketingState,
   apiToggleMarketingActivo,
   apiGenerarCampanaMultiAgente,
   apiActualizarCampana,
   apiEliminarCampana,
+  apiGenerarCalendarioEditorial,
+  apiActualizarPiezaCalendario,
+  apiGuardarIntegracionesMarketing,
+  apiDespacharWebhookCampana,
 } from '../services/apiClient';
 
 interface MarketingAdminProps {
@@ -33,7 +41,7 @@ interface MarketingAdminProps {
   onShowToast?: (msg: string) => void;
 }
 
-type SubTab = 'tablero' | 'estudio' | 'campanas' | 'crm';
+type SubTab = 'tablero' | 'estudio' | 'campanas' | 'calendario' | 'crm' | 'integraciones';
 
 const CANALES_DISPONIBLES = [
   { id: 'linkedin', label: 'LinkedIn' },
@@ -67,12 +75,22 @@ export const MarketingAdmin: React.FC<MarketingAdminProps> = ({ currentFondo, on
   const [campanaActivaVisor, setCampanaActivaVisor] = useState<CampanaMarketing | null>(null);
   const [copiadoKey, setCopiadoKey] = useState<string | null>(null);
   const [toqueWhatsappIdx, setToqueWhatsappIdx] = useState<1 | 2 | 3 | 4>(1);
+  const [webhookUrl, setWebhookUrl] = useState('');
+  const [metaPixelId, setMetaPixelId] = useState('');
+  const [linkedinPartnerId, setLinkedinPartnerId] = useState('');
+  const [whatsappCloudEnabled, setWhatsappCloudEnabled] = useState(false);
 
   const cargarEstado = useCallback(async () => {
     setLoading(true);
     const data = await apiGetMarketingState();
     if (data) {
       setState(data);
+      if (data.config?.integraciones) {
+        setWebhookUrl(data.config.integraciones.webhookUrl || '');
+        setMetaPixelId(data.config.integraciones.metaPixelId || '');
+        setLinkedinPartnerId(data.config.integraciones.linkedinPartnerId || '');
+        setWhatsappCloudEnabled(Boolean(data.config.integraciones.whatsappCloudEnabled));
+      }
       if (!campanaActivaVisor && data.campanas.length > 0) {
         setCampanaActivaVisor(data.campanas[0]);
       }
@@ -308,6 +326,16 @@ export const MarketingAdmin: React.FC<MarketingAdminProps> = ({ currentFondo, on
         </button>
         <button
           type="button"
+          onClick={() => setSubTab('calendario')}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            subTab === 'calendario' ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Calendar className="w-4 h-4" />
+          <span>Calendario ({state?.calendario?.length || 0})</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setSubTab('crm')}
           className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
             subTab === 'crm' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
@@ -315,6 +343,16 @@ export const MarketingAdmin: React.FC<MarketingAdminProps> = ({ currentFondo, on
         >
           <Users className="w-4 h-4" />
           <span>CRM & WhatsApp ({metricas.preinscripciones})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('integraciones')}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            subTab === 'integraciones' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Plug className="w-4 h-4" />
+          <span>Integraciones</span>
         </button>
       </div>
 
@@ -591,6 +629,29 @@ export const MarketingAdmin: React.FC<MarketingAdminProps> = ({ currentFondo, on
             </div>
           </div>
 
+          {(state?.alertas || []).length > 0 && (
+            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2">
+              <h4 className="text-sm font-bold text-white">Alertas de Conversión & Protocolo A/B</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                {(state?.alertas || []).map((a, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-3 rounded-xl border ${
+                      a.nivel === 'warning'
+                        ? 'bg-amber-950/30 border-amber-500/40 text-amber-200'
+                        : a.nivel === 'success'
+                        ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    <div className="font-bold">{a.titulo}</div>
+                    <div className="text-[11px] opacity-85 mt-0.5">{a.detalle}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
             <h4 className="text-sm font-bold text-white">Buyer Personas & Objeciones Configuradas</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
@@ -666,11 +727,119 @@ export const MarketingAdmin: React.FC<MarketingAdminProps> = ({ currentFondo, on
                     </button>
                     <button
                       type="button"
+                      onClick={async () => {
+                        const piezas = await apiGenerarCalendarioEditorial(c.id);
+                        if (piezas) {
+                          setState((prev) =>
+                            prev ? { ...prev, calendario: [...piezas, ...(prev.calendario || []).filter((p) => p.campanaId !== c.id)] } : prev
+                          );
+                          setSubTab('calendario');
+                          onShowToast?.('📅 Grilla editorial de 7 días generada.');
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600/20 text-amber-300 border border-amber-500/40 cursor-pointer whitespace-nowrap"
+                    >
+                      Grilla 7d
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await apiDespacharWebhookCampana(c.id);
+                        if (res?.blockedByStandby) {
+                          onShowToast?.('⏸️ Dry-run en Stand-by: webhook simulado sin envío externo.');
+                        } else if (res?.ok) {
+                          onShowToast?.('✅ Campaña despachada al Webhook externo.');
+                        } else {
+                          onShowToast?.(res?.error || 'Configurá primero el Webhook URL en Integraciones.');
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600/20 text-cyan-300 border border-cyan-500/40 cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>Webhook</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleEliminarCampana(c.id)}
                       className="p-1.5 rounded-lg text-rose-300 bg-rose-600/15 border border-rose-500/30 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SUB-TAB: CALENDARIO EDITORIAL & PROTOCOLO A/B */}
+      {subTab === 'calendario' && (
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h4 className="text-sm sm:text-base font-bold text-white">Calendario Editorial & Testing A/B</h4>
+              <p className="text-xs text-slate-400">
+                Organizá las piezas semanales por canal y aprobá variantes A/B antes del lanzamiento.
+              </p>
+            </div>
+          </div>
+
+          {(state?.calendario || []).length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-400">
+              No hay piezas programadas todavía. Entrá en "Campañas" y presioná "Grilla 7d" en cualquier campaña guardada.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {(state?.calendario || []).map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-amber-300 whitespace-nowrap">
+                        {item.fechaProgramada}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 font-bold uppercase whitespace-nowrap">
+                        {item.canal}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 font-bold whitespace-nowrap">
+                        Variante {item.variante}
+                      </span>
+                      <span className="text-slate-300 font-semibold">{item.formato}</span>
+                    </div>
+                    <p className="text-slate-400 line-clamp-2">{item.copy}</p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      value={item.estado}
+                      onChange={async (e) => {
+                        const updated = await apiActualizarPiezaCalendario(item.id, {
+                          estado: e.target.value as CalendarioPiezaEditorial['estado'],
+                        });
+                        if (updated) {
+                          setState((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  calendario: (prev.calendario || []).map((p) =>
+                                    p.id === item.id ? updated : p
+                                  ),
+                                }
+                              : prev
+                          );
+                          onShowToast?.('Estado editorial actualizado.');
+                        }
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-200 border border-slate-700"
+                    >
+                      <option value="borrador">Borrador</option>
+                      <option value="aprobado">Aprobado</option>
+                      <option value="programado">Programado</option>
+                      <option value="publicado">Publicado</option>
+                    </select>
                   </div>
                 </div>
               ))}
@@ -769,6 +938,86 @@ export const MarketingAdmin: React.FC<MarketingAdminProps> = ({ currentFondo, on
             </div>
           )}
         </div>
+      )}
+
+      {/* SUB-TAB: INTEGRACIONES & WEBHOOKS (FASE 3 - EN STAND-BY) */}
+      {subTab === 'integraciones' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const cfg = await apiGuardarIntegracionesMarketing({
+              webhookUrl,
+              metaPixelId,
+              linkedinPartnerId,
+              whatsappCloudEnabled,
+            });
+            if (cfg) {
+              setState((prev) => (prev ? { ...prev, config: cfg } : prev));
+              onShowToast?.('🔌 Integraciones guardadas (protegidas por modo Stand-by hasta activar largada).');
+            }
+          }}
+          className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 max-w-2xl"
+        >
+          <div>
+            <h4 className="text-base font-bold text-white">Conectores Externos & Webhooks (Fase 3)</h4>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Dejá configurados tus conectores (Make/n8n, Meta Pixel, LinkedIn Insight, WhatsApp Cloud). Mientras el Botón de Largada esté en Stand-by, no se enviará tráfico externo.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Webhook URL (Make / n8n / Zapier)
+            </label>
+            <input
+              type="url"
+              value={webhookUrl}
+              onChange={(e) => setWebhookUrl(e.target.value)}
+              placeholder="https://hook.us1.make.com/..."
+              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Meta Pixel ID (IG / FB)</label>
+              <input
+                type="text"
+                value={metaPixelId}
+                onChange={(e) => setMetaPixelId(e.target.value)}
+                placeholder="Ej: 123456789012345"
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">LinkedIn Partner ID</label>
+              <input
+                type="text"
+                value={linkedinPartnerId}
+                onChange={(e) => setLinkedinPartnerId(e.target.value)}
+                placeholder="Ej: 9876543"
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={whatsappCloudEnabled}
+              onChange={(e) => setWhatsappCloudEnabled(e.target.checked)}
+              className="rounded border-slate-700 bg-slate-950"
+            />
+            <span>Habilitar despacho automático por WhatsApp Business Cloud API al activar largada</span>
+          </label>
+
+          <button
+            type="submit"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer"
+          >
+            Guardar Configuración de Integraciones
+          </button>
+        </form>
       )}
     </div>
   );
