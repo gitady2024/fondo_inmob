@@ -20,6 +20,14 @@ const {
   reenviarReciboPorEmail,
   anularRecibo
 } = require('./recibosEngine.cjs');
+const {
+  BUYER_PERSONAS,
+  CLAIMS_POLICY,
+  ensureMarketingDB,
+  evaluarComplianceArt1666,
+  generarCampanaMultiAgente,
+  calcularLeadScoring
+} = require('./marketingEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -726,6 +734,106 @@ const server = http.createServer(async (req, res) => {
       DB.sociosPadron[fondoId] = Array.isArray(socios) ? socios : [];
       saveDatabaseAtomic(DB);
       return sendJson(res, 200, { success: true, count: DB.sociosPadron[fondoId].length });
+    }
+
+    // -----------------------------------------------------------------------
+    // MARKETING DIGITAL MULTI-AGENTE & CRM (MODO STAND-BY / BOTÓN DE LARGADA)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/marketing/state' && method === 'GET') {
+      ensureMarketingDB(DB);
+      const eventos = DB.marketingEventos || [];
+      const leads = (DB.preinscripciones || []).map((p) => {
+        const scoring = calcularLeadScoring(p, eventos);
+        return { ...p, ...scoring };
+      });
+      return sendJson(res, 200, {
+        config: DB.marketingConfig,
+        campanas: DB.campanasMarketing,
+        eventos,
+        leads,
+        personas: BUYER_PERSONAS,
+        claimsPolicy: CLAIMS_POLICY
+      });
+    }
+
+    if (pathname === '/api/marketing/toggle' && method === 'PUT') {
+      ensureMarketingDB(DB);
+      const body = await parseJsonBody(req);
+      const activar = typeof body.activo === 'boolean' ? body.activo : !DB.marketingConfig.activo;
+      DB.marketingConfig.activo = activar;
+      DB.marketingConfig.modo = activar ? 'activo' : 'standby';
+      if (activar && !DB.marketingConfig.fechaActivacion) {
+        DB.marketingConfig.fechaActivacion = new Date().toISOString();
+      }
+      if (body.cacObjetivoUsd !== undefined) {
+        DB.marketingConfig.cacObjetivoUsd = Number(body.cacObjetivoUsd) || 350;
+      }
+      if (body.cplObjetivoUsd !== undefined) {
+        DB.marketingConfig.cplObjetivoUsd = Number(body.cplObjetivoUsd) || 18;
+      }
+      DB.marketingConfig.actualizadoEn = new Date().toISOString();
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, DB.marketingConfig);
+    }
+
+    if (pathname === '/api/marketing/campanas/generar' && method === 'POST') {
+      ensureMarketingDB(DB);
+      const brief = await parseJsonBody(req);
+      const campana = await generarCampanaMultiAgente(DB, brief);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, campana);
+    }
+
+    if (pathname.startsWith('/api/marketing/campanas/') && method === 'PUT') {
+      ensureMarketingDB(DB);
+      const campanaId = decodeURIComponent(pathname.replace('/api/marketing/campanas/', ''));
+      const body = await parseJsonBody(req);
+      const idx = DB.campanasMarketing.findIndex((c) => c.id === campanaId);
+      if (idx === -1) return sendJson(res, 404, { error: 'Campaña no encontrada' });
+      const updated = {
+        ...DB.campanasMarketing[idx],
+        ...body,
+        actualizadaEn: new Date().toISOString()
+      };
+      if (body.copiesPorCanal || body.hooksPorEtapa) {
+        updated.compliance = evaluarComplianceArt1666(JSON.stringify({
+          hooksPorEtapa: updated.hooksPorEtapa,
+          copiesPorCanal: updated.copiesPorCanal,
+          guionesVideo: updated.guionesVideo
+        }));
+      }
+      DB.campanasMarketing[idx] = updated;
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, updated);
+    }
+
+    if (pathname.startsWith('/api/marketing/campanas/') && method === 'DELETE') {
+      ensureMarketingDB(DB);
+      const campanaId = decodeURIComponent(pathname.replace('/api/marketing/campanas/', ''));
+      DB.campanasMarketing = DB.campanasMarketing.filter((c) => c.id !== campanaId);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 200, { success: true });
+    }
+
+    if (pathname === '/api/marketing/eventos' && method === 'POST') {
+      ensureMarketingDB(DB);
+      if (!DB.marketingConfig.activo) {
+        return sendJson(res, 200, { ignored: true, reason: 'standby' });
+      }
+      const body = await parseJsonBody(req);
+      const evento = {
+        id: `ev-${crypto.randomBytes(4).toString('hex')}`,
+        tipo: body.tipo || 'visita',
+        fondoId: body.fondoId || 'default',
+        utmSource: body.utmSource || 'directo',
+        utmMedium: body.utmMedium || '',
+        utmCampaign: body.utmCampaign || '',
+        fecha: new Date().toISOString()
+      };
+      DB.marketingEventos.unshift(evento);
+      if (DB.marketingEventos.length > 1000) DB.marketingEventos = DB.marketingEventos.slice(0, 1000);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, evento);
     }
 
     // -----------------------------------------------------------------------

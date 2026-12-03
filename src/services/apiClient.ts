@@ -589,3 +589,208 @@ export async function apiAnularRecibo(reciboId: string, motivo: string): Promise
     return { error: err?.message || 'Error de conexión con AWS.' };
   }
 }
+
+// =========================================================================
+// MARKETING DIGITAL MULTI-AGENTE & CRM (MODO STAND-BY / BOTÓN DE LARGADA)
+// =========================================================================
+
+export interface MarketingConfig {
+  activo: boolean;
+  modo: 'standby' | 'activo';
+  fechaActivacion: string | null;
+  cacObjetivoUsd: number;
+  cplObjetivoUsd: number;
+  actualizadoEn: string | null;
+}
+
+export interface BuyerPersona {
+  id: string;
+  nombre: string;
+  perfil: string;
+  nivelIntencion: string;
+  dolor: string;
+  objecionPrincipal: string;
+  canalesIdeales: string[];
+  hookGanador: string;
+}
+
+export interface CampanaMarketing {
+  id: string;
+  nombre: string;
+  fondoId: string;
+  fondoNombre: string;
+  objetivo: string;
+  personaId: string;
+  personaNombre: string;
+  canales: string[];
+  presupuestoUsd: number;
+  estado: 'borrador_standby' | 'lista_para_lanzar' | 'activa' | 'pausada';
+  motorUsado: string;
+  creadaEn: string;
+  actualizadaEn: string;
+  resumenGerente: string;
+  hooksPorEtapa: {
+    awareness: string[];
+    consideracion: string[];
+    decision: string[];
+  };
+  utms: Record<string, string>;
+  copiesPorCanal: {
+    linkedin: { titular: string; varianteA: string; varianteB: string; formatoRecomendado: string; kpiPrincipal: string };
+    instagram: { titular: string; varianteA: string; varianteB: string; formatoRecomendado: string; kpiPrincipal: string };
+    tiktok: { titular: string; varianteA: string; varianteB: string; formatoRecomendado: string; kpiPrincipal: string };
+    facebook: { titular: string; varianteA: string; varianteB: string; formatoRecomendado: string; kpiPrincipal: string };
+    whatsapp: { toque1Inmediato: string; toque2_24h: string; toque3_72h: string; toque4Reactivacion7d: string };
+  };
+  guionesVideo: Array<{
+    canal: string;
+    duracion: string;
+    titulo: string;
+    escenas: Array<{ segundo: string; visual: string; textoPantalla: string; audio: string }>;
+  }>;
+  compliance: {
+    scoreRiesgo: number;
+    nivel: 'aprobado' | 'advertencia' | 'rechazado';
+    hallazgos: string[];
+    alertas: string[];
+  };
+  unitEconomicsSugerido: {
+    presupuestoMensualUsd: number;
+    cacObjetivoUsd: number;
+    simulacionesEstimadas: number;
+    preinscripcionesEstimadas: number;
+  };
+}
+
+export interface MarketingLeadScored {
+  id?: string;
+  nombreApellido?: string;
+  email?: string;
+  telefono?: string;
+  proyectoId?: string;
+  proyectoNombre?: string;
+  montoAnticipo?: number;
+  importeMensualInvertir?: number;
+  utmSource?: string;
+  utmCampaign?: string;
+  created_at?: string;
+  score: number;
+  categoria: 'caliente' | 'tibio' | 'frio';
+  razones: string[];
+}
+
+export interface MarketingStateResponse {
+  config: MarketingConfig;
+  campanas: CampanaMarketing[];
+  eventos: Array<{
+    id: string;
+    tipo: string;
+    fondoId: string;
+    utmSource: string;
+    utmMedium: string;
+    utmCampaign: string;
+    fecha: string;
+  }>;
+  leads: MarketingLeadScored[];
+  personas: BuyerPersona[];
+  claimsPolicy: { prohibidos: string[]; recomendados: string[] };
+}
+
+export async function apiGetMarketingState(): Promise<MarketingStateResponse | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/state`, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiToggleMarketingActivo(payload: {
+  activo?: boolean;
+  cacObjetivoUsd?: number;
+  cplObjetivoUsd?: number;
+}): Promise<MarketingConfig | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/toggle`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiGenerarCampanaMultiAgente(brief: {
+  nombre?: string;
+  fondoId: string;
+  fondoNombre: string;
+  objetivo: string;
+  personaId: string;
+  canales: string[];
+  presupuestoUsd: number;
+  cacObjetivoUsd?: number;
+  baseUrl?: string;
+}): Promise<{ data?: CampanaMarketing; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/campanas/generar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(brief)
+    }, 20000);
+    const json = await res.json();
+    if (!res.ok) return { error: json?.error || 'Error al generar campaña.' };
+    return { data: json };
+  } catch (err: any) {
+    return { error: err?.message || 'Error de conexión con AWS.' };
+  }
+}
+
+export async function apiActualizarCampana(
+  campanaId: string,
+  updates: Partial<CampanaMarketing>
+): Promise<CampanaMarketing | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/campanas/${encodeURIComponent(campanaId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiEliminarCampana(campanaId: string): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/marketing/campanas/${encodeURIComponent(campanaId)}`, {
+      method: 'DELETE'
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function apiRegistrarEventoMarketing(evento: {
+  tipo: 'visita' | 'simulador_iniciado' | 'simulador_completo' | 'preinscripcion';
+  fondoId: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+}): Promise<void> {
+  try {
+    await fetchWithTimeout(`${API_BASE_URL}/api/marketing/eventos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(evento)
+    }, 4000);
+  } catch {
+    // Silencioso para no afectar la UX pública ni en stand-by
+  }
+}

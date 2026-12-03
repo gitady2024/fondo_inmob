@@ -14,6 +14,7 @@ import { GestionSociosAdmin } from './GestionSociosAdmin';
 import { GestionUsuariosAdmin } from './GestionUsuariosAdmin';
 import { InformesAdmin } from './InformesAdmin';
 import { RecibosAdmin } from './RecibosAdmin';
+import { MarketingAdmin } from './MarketingAdmin';
 import type { DatosNegocioProyecto } from '../types/fondo';
 import { checkBackendHealth, apiGetAlertas, apiEjecutarAlertas, apiEnviarAlertaManual, type AlertaEnviadaRegistro } from '../services/apiClient';
 import { getUsuariosRegistrados } from '../services/userService';
@@ -75,7 +76,7 @@ interface AdminDashboardProps {
   onNavigateLanding?: () => void;
   onNavigateApp?: () => void;
   /** Módulo inicial al montar (para ir directo al simulador sin cambiar sesión) */
-  initialModule?: 'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos';
+  initialModule?: 'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos' | 'marketing';
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -99,7 +100,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onNavigateApp,
   initialModule = 'cobranzas'
 }) => {
-  const [activeModule, setActiveModule] = useState<'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos'>(initialModule);
+  const [activeModule, setActiveModule] = useState<'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos' | 'marketing'>(initialModule);
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'mes_actual' | 'morosos' | 'pagados'>('mes_actual');
   const [busquedaSocio, setBusquedaSocio] = useState<string>('');
   const [isLoadingCuotas, setIsLoadingCuotas] = useState<boolean>(true);
@@ -808,6 +809,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </button>
 
         <button
+          onClick={() => setActiveModule('marketing')}
+          className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeModule === 'marketing'
+              ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <Rocket className="w-4 h-4" />
+          <span>Marketing IA</span>
+        </button>
+
+        <button
           onClick={() => setActiveModule('tecnico')}
           className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
             activeModule === 'tecnico'
@@ -1219,6 +1232,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <RecibosAdmin
           currentFondo={currentFondo}
           onShowToast={(_title, msg) => onShowToast(msg)}
+        />
+      )}
+
+      {/* ==================================================================== */}
+      {/* 11. MÓDULO: MARKETING IA & PROSPECTOS (MODO STAND-BY)                */}
+      {/* ==================================================================== */}
+      {activeModule === 'marketing' && (
+        <MarketingAdmin
+          currentFondo={currentFondo}
+          onShowToast={onShowToast}
         />
       )}
 

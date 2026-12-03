@@ -6,6 +6,7 @@ import {
 import { enviarMensaje } from './mensajeService';
 import type { UserProfile } from '../types/auth';
 import { apiSavePreinscripcion } from './apiClient';
+import { getStoredUtmParams, trackMarketingFunnelEvent } from './marketingAttribution';
 
 const LOCAL_STORAGE_PREINSCRIPCIONES_KEY = 'fondo_inmobil_preinscripciones_leads';
 
@@ -64,11 +65,23 @@ export const guardarPreinscripcion = async (
     ? crypto.randomUUID() 
     : `lead-${Date.now()}`;
     
-  const registroCompleto: DatosPreinscripcion = {
+  const utm = getStoredUtmParams();
+  const registroCompleto: DatosPreinscripcion & {
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    utmContent?: string;
+  } = {
     ...datos,
+    ...(utm.utmSource ? { utmSource: utm.utmSource } : {}),
+    ...(utm.utmMedium ? { utmMedium: utm.utmMedium } : {}),
+    ...(utm.utmCampaign ? { utmCampaign: utm.utmCampaign } : {}),
+    ...(utm.utmContent ? { utmContent: utm.utmContent } : {}),
     id: leadId,
     created_at: new Date().toISOString()
   };
+
+  trackMarketingFunnelEvent('preinscripcion', datos.proyectoId || 'default');
 
   // 1. Guardar en memoria y localmente si está disponible
   memoryPreinscripciones.unshift(registroCompleto);
