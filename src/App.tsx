@@ -1507,6 +1507,57 @@ export const App: React.FC = () => {
               initialTab="simulacion"
             />
           </div>
+        ) : currentUser.role === 'tecnico' && (esSimulacion(currentFondo) || goToSimulador) ? (
+          /* Rol Técnico simulando un plan: misma experiencia de Simulación de Plan con acceso rápido de retorno */
+          <div className="space-y-6 animate-fade-in">
+            <div className="bg-gradient-to-r from-amber-500/15 via-slate-900 to-amber-500/10 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+                  <HardHat className="w-5 h-5" />
+                </div>
+                <div className="text-center sm:text-left">
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full border border-amber-500/30">
+                    Sesión Equipo Técnico / Constructor
+                  </span>
+                  <p className="text-xs sm:text-sm text-slate-200 font-medium mt-1">
+                    Estás probando el Simulador de Plan. Podés volver en cualquier momento a Dirección Técnica y Gestoría Pública.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const obraReal = fondosList.find((f) => !esSimulacion(f));
+                  if (obraReal) {
+                    handleSelectFondo(obraReal.id);
+                  }
+                  if (esSimulacion(currentFondo)) {
+                    eliminarSimulacionDeBase(currentFondo.id);
+                    setFondosList((prev) => prev.filter((f) => f.id !== currentFondo.id));
+                  }
+                  setGoToSimulador(false);
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <HardHat className="w-4 h-4 shrink-0" />
+                <span>Volver a Dirección Técnica</span>
+              </button>
+            </div>
+
+            <PortalSocio
+              user={currentUser}
+              currentFondo={currentFondo}
+              flujoSocio={socioActual}
+              fechaInicio={currentFondo.params.fechaInicio}
+              params={currentFondo.params}
+              gastos={currentFondo.gastos}
+              onUpdateGastos={handleGastosChange}
+              onOpenContrato={() => setIsContratoOpen(true)}
+              onSignOut={handleSignOutAll}
+              onLogin={() => setIsLoginOpen(true)}
+              initialTab="simulacion"
+            />
+          </div>
         ) : (
           /* Rol Técnico: Herramientas Técnicas Completas (Trámites, Cronograma, Planos, Memoria y Mensajes) */
           <div className="space-y-6 animate-fade-in">
