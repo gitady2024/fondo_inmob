@@ -12,6 +12,7 @@ import {
   Users,
   UserPlus,
   Shield,
+  ShieldCheck,
   HardHat,
   User,
   Key,
