@@ -558,6 +558,8 @@ export const obtenerNombreVisible = (
       ? 'Administrador'
       : user.role === 'tecnico'
       ? 'Equipo Técnico'
+      : user.role === 'inmobiliaria'
+      ? 'Partner Inmobiliario'
       : user.socioId
       ? `Socio Inversor D${user.socioId}`
       : 'Socio Inversor';

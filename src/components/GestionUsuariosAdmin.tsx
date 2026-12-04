@@ -92,6 +92,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
   const totalAdmins = usuarios.filter((u) => u.role === 'admin').length;
   const totalTecnicos = usuarios.filter((u) => u.role === 'tecnico').length;
   const totalSocios = usuarios.filter((u) => u.role === 'socio').length;
+  const totalPartners = usuarios.filter((u) => u.role === 'inmobiliaria').length;
 
   // Abrir modal de creación
   const handleAbrirCrear = () => {
@@ -284,7 +285,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                 Gestión de Usuarios y Accesos al Sistema
               </h3>
               <p className="text-xs text-slate-400 max-w-2xl">
-                Crea, edita y administra todas las cuentas con acceso a la plataforma (Administradores, Equipo Técnico y Socios Inversores), gestiona contraseñas y asigna unidades.
+                Crea, edita y administra todas las cuentas con acceso a la plataforma (Administradores, Equipo Técnico, Socios Inversores y Partners Inmobiliarios), gestiona contraseñas y asigna unidades.
               </p>
             </div>
           </div>
@@ -299,7 +300,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
         </div>
 
         {/* Resumen de Métricas de Cuentas */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-800/80">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-5 pt-5 border-t border-slate-800/80">
           <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-3.5">
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Cuentas</div>
             <div className="text-xl font-black text-white mt-0.5">{totalUsuarios}</div>
@@ -308,7 +309,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
 
           <div className="bg-slate-950/60 border border-purple-500/20 rounded-2xl p-3.5">
             <div className="text-[11px] font-bold text-purple-400 uppercase tracking-wider flex items-center gap-1">
-              <Shield className="w-3 h-3" /> Administradores
+              <Shield className="w-3 h-3 shrink-0" /> Administradores
             </div>
             <div className="text-xl font-black text-purple-300 mt-0.5">{totalAdmins}</div>
             <div className="text-[10px] text-slate-500 mt-0.5">Acceso fiduciario total</div>
@@ -316,7 +317,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
 
           <div className="bg-slate-950/60 border border-amber-500/20 rounded-2xl p-3.5">
             <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1">
-              <HardHat className="w-3 h-3" /> Equipo Técnico
+              <HardHat className="w-3 h-3 shrink-0" /> Equipo Técnico
             </div>
             <div className="text-xl font-black text-amber-300 mt-0.5">{totalTecnicos}</div>
             <div className="text-[10px] text-slate-500 mt-0.5">Dirección y gestoría</div>
@@ -324,10 +325,18 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
 
           <div className="bg-slate-950/60 border border-emerald-500/20 rounded-2xl p-3.5">
             <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
-              <User className="w-3 h-3" /> Socios Inversores
+              <User className="w-3 h-3 shrink-0" /> Socios Inversores
             </div>
             <div className="text-xl font-black text-emerald-300 mt-0.5">{totalSocios}</div>
             <div className="text-[10px] text-slate-500 mt-0.5">Fiduciantes adjudicados</div>
+          </div>
+
+          <div className="bg-slate-950/60 border border-cyan-500/20 rounded-2xl p-3.5">
+            <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1">
+              <Building2 className="w-3 h-3 shrink-0" /> Partners
+            </div>
+            <div className="text-xl font-black text-cyan-300 mt-0.5">{totalPartners}</div>
+            <div className="text-[10px] text-slate-500 mt-0.5">Inmobiliarias y brókers</div>
           </div>
         </div>
       </div>
@@ -379,6 +388,16 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
             }`}
           >
             Socios ({totalSocios})
+          </button>
+          <button
+            onClick={() => setFiltroRol('inmobiliaria')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              filtroRol === 'inmobiliaria'
+                ? 'bg-cyan-600 text-white shadow-sm'
+                : 'bg-slate-800 text-cyan-400 hover:bg-slate-700'
+            }`}
+          >
+            Partners ({totalPartners})
           </button>
         </div>
 
@@ -447,6 +466,8 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                                 ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
                                 : u.role === 'tecnico'
                                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                : u.role === 'inmobiliaria'
+                                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
                                 : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                             }`}
                           >
@@ -454,6 +475,8 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                               <Shield className="w-4 h-4" />
                             ) : u.role === 'tecnico' ? (
                               <HardHat className="w-4 h-4" />
+                            ) : u.role === 'inmobiliaria' ? (
+                              <Building2 className="w-4 h-4" />
                             ) : (
                               <User className="w-4 h-4" />
                             )}
@@ -478,18 +501,23 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       {/* Rol */}
                       <td className="py-3.5 px-4">
                         {u.role === 'admin' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                            <Shield className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-purple-500/15 text-purple-300 border border-purple-500/30 whitespace-nowrap">
+                            <Shield className="w-3 h-3 shrink-0" />
                             <span>Administrador</span>
                           </span>
                         ) : u.role === 'tecnico' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            <HardHat className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">
+                            <HardHat className="w-3 h-3 shrink-0" />
                             <span>Equipo Técnico</span>
                           </span>
+                        ) : u.role === 'inmobiliaria' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 whitespace-nowrap">
+                            <Building2 className="w-3 h-3 shrink-0" />
+                            <span>Partner</span>
+                          </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            <User className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
+                            <User className="w-3 h-3 shrink-0" />
                             <span>Socio Inversor</span>
                           </span>
                         )}
@@ -524,6 +552,11 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                         ) : u.role === 'tecnico' ? (
                           <div className="text-slate-300 font-medium truncate max-w-[220px]" title={u.especialidad}>
                             {u.especialidad || 'Dirección de Obra'}
+                          </div>
+                        ) : u.role === 'inmobiliaria' ? (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-cyan-300 font-semibold text-xs">Inmobiliaria Partner</span>
+                            <span className="text-slate-400 text-[10px]">Arriendos, ventas y mandatos</span>
                           </div>
                         ) : (
                           <span className="text-slate-400 text-[11px]">Acceso Administrativo Pleno</span>
@@ -728,7 +761,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                 <label className="block text-xs font-bold text-slate-300 mb-1.5">
                   Rol y Nivel de Acceso *
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {/* Admin */}
                   <label
                     className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center cursor-pointer transition ${
@@ -809,8 +842,8 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       className="sr-only"
                     />
                     <Building2 className="w-4 h-4 mb-1 text-cyan-400" />
-                    <span className="text-xs font-bold block">Inmobiliaria</span>
-                    <span className="text-[10px] text-slate-500 mt-0.5">Arriendo & Venta</span>
+                    <span className="text-xs font-bold block">Partner</span>
+                    <span className="text-[10px] text-slate-500 mt-0.5">Inmobiliaria</span>
                   </label>
                 </div>
               </div>
