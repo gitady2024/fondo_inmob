@@ -46,7 +46,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
 }) => {
   const [usuarios, setUsuarios] = useState<UsuarioCuenta[]>([]);
   const [busqueda, setBusqueda] = useState<string>('');
-  const [filtroRol, setFiltroRol] = useState<'todos' | 'admin' | 'tecnico' | 'socio'>('todos');
+  const [filtroRol, setFiltroRol] = useState<'todos' | 'admin' | 'tecnico' | 'socio' | 'inmobiliaria'>('todos');
 
   // Modal de edición o creación
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -789,6 +789,27 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                     <User className="w-4 h-4 mb-1 text-emerald-400" />
                     <span className="text-xs font-bold block">Socio</span>
                     <span className="text-[10px] text-slate-500 mt-0.5">Portal Inversor</span>
+                  </label>
+
+                  {/* Inmobiliaria Partner */}
+                  <label
+                    className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center cursor-pointer transition ${
+                      usuarioEditando.role === 'inmobiliaria'
+                        ? 'bg-cyan-500/15 border-cyan-500 text-cyan-200 shadow-sm'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="role"
+                      value="inmobiliaria"
+                      checked={usuarioEditando.role === 'inmobiliaria'}
+                      onChange={() => setUsuarioEditando({ ...usuarioEditando, role: 'inmobiliaria' })}
+                      className="sr-only"
+                    />
+                    <Building2 className="w-4 h-4 mb-1 text-cyan-400" />
+                    <span className="text-xs font-bold block">Inmobiliaria</span>
+                    <span className="text-[10px] text-slate-500 mt-0.5">Arriendo & Venta</span>
                   </label>
                 </div>
               </div>

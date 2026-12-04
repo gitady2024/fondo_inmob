@@ -28,7 +28,13 @@ import {
   type VerificacionSocio
 } from '../services/userService';
 import { subirComprobanteCuotaMensual } from '../services/adminService';
-import { apiGetRecibos, type ReciboProvisorioRegistro } from '../services/apiClient';
+import {
+  apiGetRecibos,
+  type ReciboProvisorioRegistro,
+  apiGetMandatosInmobiliarios,
+  apiCrearMandatoInmobiliario,
+  type MandatoInmobiliario,
+} from '../services/apiClient';
 import { trackMarketingFunnelEvent } from '../services/marketingAttribution';
 import { descargarPdfReciboProvisorio } from './RecibosAdmin';
 import {
@@ -141,6 +147,11 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
   const [activeTab, setActiveTab] = useState<'simulacion' | 'obra' | 'mensajes' | 'recibos'>(initialTab);
   const [misRecibos, setMisRecibos] = useState<ReciboProvisorioRegistro[]>([]);
   const [cargandoRecibos, setCargandoRecibos] = useState<boolean>(false);
+  const [mandatoActual, setMandatoActual] = useState<MandatoInmobiliario | null>(null);
+  const [destinoTipo, setDestinoTipo] = useState<'uso_personal' | 'arriendo' | 'venta'>('uso_personal');
+  const [destinoPrecioUsd, setDestinoPrecioUsd] = useState<number>(800);
+  const [destinoObs, setDestinoObs] = useState<string>('');
+  const [guardandoDestino, setGuardandoDestino] = useState<boolean>(false);
 
   useEffect(() => {
     if (user.isGuest) return;
@@ -150,6 +161,16 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
       if (!alive) return;
       if (data) setMisRecibos(data);
       setCargandoRecibos(false);
+    });
+    apiGetMandatosInmobiliarios({ fondoId: currentFondo.id, socioId }).then((list) => {
+      if (!alive || !list) return;
+      const activo = list.find((m) => m.estadoMandato !== 'cancelado_uso_personal') || null;
+      setMandatoActual(activo);
+      if (activo) {
+        setDestinoTipo(activo.tipoGestion);
+        setDestinoPrecioUsd(activo.precioObjetivoUsd || 800);
+        setDestinoObs(activo.observacionesSocio || '');
+      }
     });
     return () => {
       alive = false;
@@ -1216,6 +1237,137 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                 <span className="text-[11px] text-slate-400">Estructura y cerramientos</span>
               </div>
             </div>
+
+            {/* Destino de Mi Unidad: Uso Personal / Arriendo / Venta con Inmobiliaria Partner */}
+            {esSocioAprobado && (
+              <div className="mt-5 pt-4 border-t border-slate-800 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-bold text-white">
+                      Destino Comercial de Mi Unidad (Inmobiliaria Partner)
+                    </h4>
+                    <p className="text-xs text-slate-400">
+                      Si no vas a habitar tu departamento, solicitá gestión de arriendo o venta con una inmobiliaria autorizada.
+                    </p>
+                  </div>
+                  {mandatoActual && (
+                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 whitespace-nowrap self-start sm:self-auto">
+                      {mandatoActual.estadoMandato === 'asignado'
+                        ? `Asignado a ${mandatoActual.corredorNombre} (${mandatoActual.estadoComercial.toUpperCase()})`
+                        : 'Solicitud en revisión fiduciaria'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'uso_personal', label: '🏠 Uso Personal' },
+                      { id: 'arriendo', label: '🔑 Gestionar Arriendo' },
+                      { id: 'venta', label: '🏷️ Gestionar Venta / Cesión' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setDestinoTipo(opt.id);
+                        if (opt.id === 'arriendo' && destinoPrecioUsd > 10000) setDestinoPrecioUsd(850);
+                        if (opt.id === 'venta' && destinoPrecioUsd < 10000) setDestinoPrecioUsd(85000);
+                      }}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                        destinoTipo === opt.id
+                          ? 'bg-cyan-600/25 border-cyan-500 text-cyan-200'
+                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {destinoTipo !== 'uso_personal' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 items-end">
+                    <div className="sm:col-span-4">
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                        {destinoTipo === 'arriendo' ? 'Alquiler Mensual (USD)' : 'Precio Venta / Cesión (USD)'}
+                      </label>
+                      <input
+                        type="number"
+                        min={50}
+                        value={destinoPrecioUsd}
+                        onChange={(e) => setDestinoPrecioUsd(Number(e.target.value) || 0)}
+                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+                    <div className="sm:col-span-5">
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                        Detalles (cochera, piso, entrega)
+                      </label>
+                      <input
+                        type="text"
+                        value={destinoObs}
+                        onChange={(e) => setDestinoObs(e.target.value)}
+                        placeholder="Ej: Con cochera, disponible a la entrega"
+                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <button
+                        type="button"
+                        disabled={guardandoDestino}
+                        onClick={async () => {
+                          setGuardandoDestino(true);
+                          const res = await apiCrearMandatoInmobiliario({
+                            fondoId: currentFondo.id,
+                            fondoNombre: currentFondo.nombre,
+                            socioId,
+                            socioNombre: infoNombre.nombreVisible,
+                            socioUnidad: `Departamento ${socioId}`,
+                            socioEmail: user.email || '',
+                            tipoGestion: destinoTipo,
+                            precioObjetivoUsd: destinoPrecioUsd,
+                            superficieM2: supTotalUnidad,
+                            pisoLetra: `Piso ${pisoAsignado}° "${letraUnidad}"`,
+                            avancePct: avanceObraGlobal,
+                            observacionesSocio: destinoObs,
+                          });
+                          setGuardandoDestino(false);
+                          if (res) {
+                            setMandatoActual(res);
+                            showToast('✅ Solicitud de gestión inmobiliaria enviada a Administración.');
+                          }
+                        }}
+                        className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                      >
+                        {guardandoDestino ? 'Enviando...' : 'Solicitar Gestión'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {destinoTipo === 'uso_personal' && mandatoActual && (
+                  <button
+                    type="button"
+                    disabled={guardandoDestino}
+                    onClick={async () => {
+                      setGuardandoDestino(true);
+                      await apiCrearMandatoInmobiliario({
+                        fondoId: currentFondo.id,
+                        socioId,
+                        tipoGestion: 'uso_personal',
+                      });
+                      setGuardandoDestino(false);
+                      setMandatoActual(null);
+                      showToast('🏠 Tu unidad volvió a destino de Uso Personal.');
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+                  >
+                    Confirmar cambio a Uso Personal (cancelar mandato)
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Galería de Fotos del Avance de Obra */}

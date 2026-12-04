@@ -52,10 +52,10 @@ const saveStoredAccount = (account: StoredAccount) => {
 };
 
 export const resolveRole = (dbRole?: string | null, metadataRole?: string | null): UserRole => {
-  if (dbRole && ['admin', 'socio', 'tecnico'].includes(dbRole)) {
+  if (dbRole && ['admin', 'socio', 'tecnico', 'inmobiliaria'].includes(dbRole)) {
     return dbRole as UserRole;
   }
-  if (metadataRole && ['admin', 'socio', 'tecnico'].includes(metadataRole)) {
+  if (metadataRole && ['admin', 'socio', 'tecnico', 'inmobiliaria'].includes(metadataRole)) {
     return metadataRole as UserRole;
   }
   return 'socio';

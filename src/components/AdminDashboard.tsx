@@ -15,6 +15,7 @@ import { GestionUsuariosAdmin } from './GestionUsuariosAdmin';
 import { InformesAdmin } from './InformesAdmin';
 import { RecibosAdmin } from './RecibosAdmin';
 import { MarketingAdmin } from './MarketingAdmin';
+import { InmobiliariasAdmin } from './InmobiliariasAdmin';
 import type { DatosNegocioProyecto } from '../types/fondo';
 import { checkBackendHealth, apiGetAlertas, apiEjecutarAlertas, apiEnviarAlertaManual, type AlertaEnviadaRegistro } from '../services/apiClient';
 import { getUsuariosRegistrados } from '../services/userService';
@@ -76,7 +77,7 @@ interface AdminDashboardProps {
   onNavigateLanding?: () => void;
   onNavigateApp?: () => void;
   /** Módulo inicial al montar (para ir directo al simulador sin cambiar sesión) */
-  initialModule?: 'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos' | 'marketing';
+  initialModule?: 'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos' | 'marketing' | 'inmobiliarias';
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -100,7 +101,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onNavigateApp,
   initialModule = 'cobranzas'
 }) => {
-  const [activeModule, setActiveModule] = useState<'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos' | 'marketing'>(initialModule);
+  const [activeModule, setActiveModule] = useState<'cobranzas' | 'socios' | 'usuarios' | 'simulador' | 'tecnico' | 'mensajeria' | 'negocio' | 'informes' | 'recibos' | 'marketing' | 'inmobiliarias'>(initialModule);
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'mes_actual' | 'morosos' | 'pagados'>('mes_actual');
   const [busquedaSocio, setBusquedaSocio] = useState<string>('');
   const [isLoadingCuotas, setIsLoadingCuotas] = useState<boolean>(true);
@@ -843,6 +844,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </button>
 
         <button
+          onClick={() => setActiveModule('inmobiliarias')}
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeModule === 'inmobiliarias'
+              ? 'bg-cyan-700 text-white shadow-md shadow-cyan-700/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <Building2 className="w-4 h-4 shrink-0" />
+          <span>Inmobiliarias</span>
+        </button>
+
+        <button
           onClick={() => setActiveModule('tecnico')}
           className={`col-span-2 sm:col-span-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeModule === 'tecnico'
@@ -1245,6 +1258,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ==================================================================== */}
       {activeModule === 'marketing' && (
         <MarketingAdmin
+          currentFondo={currentFondo}
+          onShowToast={onShowToast}
+        />
+      )}
+
+      {/* ==================================================================== */}
+      {/* 12. MÓDULO: INMOBILIARIAS PARTNERS (ARRIENDOS Y VENTAS)              */}
+      {/* ==================================================================== */}
+      {activeModule === 'inmobiliarias' && (
+        <InmobiliariasAdmin
           currentFondo={currentFondo}
           onShowToast={onShowToast}
         />

@@ -31,6 +31,12 @@ const {
   evaluarAlertasYProtocoloAB,
   despacharWebhookCampana
 } = require('./marketingEngine.cjs');
+const {
+  listarMandatos,
+  crearOSolicitarMandato,
+  actualizarMandato,
+  registrarInteresadoMandato
+} = require('./inmobiliariaEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -883,6 +889,44 @@ const server = http.createServer(async (req, res) => {
       );
       const result = await despacharWebhookCampana(DB, campanaId);
       if (result.error) return sendJson(res, 400, result);
+      return sendJson(res, 200, result);
+    }
+
+    // -----------------------------------------------------------------------
+    // MANDATOS INMOBILIARIOS (ARRIENDOS Y VENTAS / CORREDORES PARTNERS)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/mandatos-inmobiliarios' && method === 'GET') {
+      const fondoId = url.searchParams.get('fondoId') || undefined;
+      const socioId = url.searchParams.get('socioId') || undefined;
+      const corredorEmail = url.searchParams.get('corredorEmail') || undefined;
+      const list = listarMandatos(DB, { fondoId, socioId, corredorEmail });
+      return sendJson(res, 200, list);
+    }
+
+    if (pathname === '/api/mandatos-inmobiliarios' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      const result = crearOSolicitarMandato(DB, body);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, result);
+    }
+
+    if (pathname.startsWith('/api/mandatos-inmobiliarios/') && pathname.endsWith('/interesados') && method === 'POST') {
+      const mandatoId = decodeURIComponent(
+        pathname.replace('/api/mandatos-inmobiliarios/', '').replace('/interesados', '')
+      );
+      const body = await parseJsonBody(req);
+      const result = registrarInteresadoMandato(DB, mandatoId, body);
+      if (result.error) return sendJson(res, 404, result);
+      saveDatabaseAtomic(DB);
+      return sendJson(res, 201, result);
+    }
+
+    if (pathname.startsWith('/api/mandatos-inmobiliarios/') && method === 'PUT') {
+      const mandatoId = decodeURIComponent(pathname.replace('/api/mandatos-inmobiliarios/', ''));
+      const body = await parseJsonBody(req);
+      const result = actualizarMandato(DB, mandatoId, body);
+      if (result.error) return sendJson(res, 404, result);
+      saveDatabaseAtomic(DB);
       return sendJson(res, 200, result);
     }
 

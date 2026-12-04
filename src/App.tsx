@@ -44,6 +44,7 @@ import { CuentaIndividual } from './components/CuentaIndividual';
 import { ResumenConsolidado } from './components/ResumenConsolidado';
 import { SupabaseModal } from './components/SupabaseModal';
 import { ModuloTecnico } from './components/ModuloTecnico';
+import { PortalInmobiliaria } from './components/PortalInmobiliaria';
 import { ContratoModal } from './components/ContratoModal';
 import { CentroMensajes } from './components/CentroMensajes';
 import { Footer } from './components/Footer';
@@ -1558,6 +1559,12 @@ export const App: React.FC = () => {
               initialTab="simulacion"
             />
           </div>
+        ) : currentUser.role === 'inmobiliaria' ? (
+          <PortalInmobiliaria
+            user={currentUser}
+            onSignOut={handleSignOutAll}
+            onShowToast={setToastMessage}
+          />
         ) : (
           /* Rol Técnico: Herramientas Técnicas Completas (Trámites, Cronograma, Planos, Memoria y Mensajes) */
           <div className="space-y-6 animate-fade-in">

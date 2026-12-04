@@ -893,3 +893,119 @@ export async function apiDespacharWebhookCampana(campanaId: string): Promise<{
     return null;
   }
 }
+
+// =========================================================================
+// MANDATOS INMOBILIARIOS (ARRIENDOS Y VENTAS / CORREDORES PARTNERS)
+// =========================================================================
+
+export interface MandatoInteresado {
+  id: string;
+  nombre: string;
+  telefono: string;
+  email?: string;
+  comentario?: string;
+  estadoVisita: 'contactado' | 'visita_programada' | 'oferta' | 'cerrado';
+  fecha: string;
+}
+
+export interface MandatoInmobiliario {
+  id: string;
+  fondoId: string;
+  fondoNombre: string;
+  socioId: number;
+  socioNombre: string;
+  socioUnidad: string;
+  socioEmail: string;
+  tipoGestion: 'uso_personal' | 'arriendo' | 'venta';
+  precioObjetivoUsd: number;
+  moneda: 'USD';
+  superficieM2: number;
+  pisoLetra: string;
+  avancePct: number;
+  observacionesSocio: string;
+  estadoMandato: 'pendiente_aprobacion' | 'aprobado_sin_corredor' | 'asignado' | 'cancelado_uso_personal';
+  estadoComercial: 'pendiente' | 'disponible' | 'reservado' | 'alquilado' | 'vendido';
+  corredorId: string;
+  corredorNombre: string;
+  corredorEmail: string;
+  corredorWhatsapp: string;
+  comisionPct: number;
+  observacionesCorredor: string;
+  interesados: MandatoInteresado[];
+  creadoEn?: string;
+  actualizadoEn?: string;
+}
+
+export async function apiGetMandatosInmobiliarios(params?: {
+  fondoId?: string;
+  socioId?: number;
+  corredorEmail?: string;
+}): Promise<MandatoInmobiliario[] | null> {
+  try {
+    const qs = new URLSearchParams();
+    if (params?.fondoId) qs.set('fondoId', params.fondoId);
+    if (params?.socioId !== undefined) qs.set('socioId', String(params.socioId));
+    if (params?.corredorEmail) qs.set('corredorEmail', params.corredorEmail);
+    const q = qs.toString();
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/mandatos-inmobiliarios${q ? `?${q}` : ''}`, {
+      method: 'GET'
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiCrearMandatoInmobiliario(
+  payload: Partial<MandatoInmobiliario>
+): Promise<MandatoInmobiliario | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/mandatos-inmobiliarios`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiActualizarMandatoInmobiliario(
+  mandatoId: string,
+  updates: Partial<MandatoInmobiliario>
+): Promise<MandatoInmobiliario | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/mandatos-inmobiliarios/${encodeURIComponent(mandatoId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiRegistrarInteresadoMandato(
+  mandatoId: string,
+  interesado: Omit<MandatoInteresado, 'id' | 'fecha'>
+): Promise<MandatoInmobiliario | null> {
+  try {
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/api/mandatos-inmobiliarios/${encodeURIComponent(mandatoId)}/interesados`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(interesado)
+      }
+    );
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
