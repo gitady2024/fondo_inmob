@@ -27,7 +27,12 @@ import {
   Trash2,
   Building2
 } from 'lucide-react';
-import { apiGetMandatosInmobiliarios, type MandatoInmobiliario } from '../services/apiClient';
+import {
+  apiGetMandatosInmobiliarios,
+  apiElegirUnidadPartner,
+  type MandatoInmobiliario
+} from '../services/apiClient';
+import type { UserProfile } from '../types/auth';
 
 interface ObraDetallePageProps {
   obra: FondoGuardado;
@@ -39,6 +44,8 @@ interface ObraDetallePageProps {
   onPreinscribirObra: (obra: FondoGuardado, cuotaEstimada: number) => void;
   onEditarObra?: (obraId: string) => void;
   isAdmin?: boolean;
+  currentUser?: UserProfile | null;
+  onIrAPortalPartner?: () => void;
   onDeleteObra?: (obraId: string, nombre: string) => void;
 }
 
@@ -52,12 +59,16 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
   onPreinscribirObra,
   onEditarObra,
   isAdmin = false,
+  currentUser = null,
+  onIrAPortalPartner,
   onDeleteObra
 }) => {
   const [tabActiva, setTabActiva] = useState<'financiero' | 'tecnico' | 'resumen'>('financiero');
   const [fotoActivaIndex, setFotoActivaIndex] = useState<number>(0);
   const [mandatoPartnerTipo, setMandatoPartnerTipo] = useState<'uso_personal' | 'arriendo' | 'venta'>('uso_personal');
   const [mandatosProyecto, setMandatosProyecto] = useState<MandatoInmobiliario[]>([]);
+  const [eligiendoMandatoId, setEligiendoMandatoId] = useState<string | null>(null);
+  const [partnerFeedback, setPartnerFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     apiGetMandatosInmobiliarios({ fondoId: obra.id }).then((res) => {
@@ -69,6 +80,38 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
     () => mandatosProyecto.filter((m) => m.estadoMandato !== 'cancelado_uso_personal' && (m.estadoMandato === 'asignado' || m.elegidaPorPartner)),
     [mandatosProyecto]
   );
+
+  const mandatosDisponiblesPartner = useMemo(
+    () =>
+      mandatosProyecto.filter(
+        (m) =>
+          m.estadoMandato !== 'cancelado_uso_personal' &&
+          m.estadoMandato !== 'asignado' &&
+          !m.elegidaPorPartner
+      ),
+    [mandatosProyecto]
+  );
+
+  const handleElegirUnidadDesdeObra = async (m: MandatoInmobiliario) => {
+    if (!currentUser || currentUser.role !== 'inmobiliaria') return;
+    setEligiendoMandatoId(m.id);
+    setPartnerFeedback(null);
+    const res = await apiElegirUnidadPartner(m.id, {
+      corredorId: currentUser.id,
+      corredorNombre: currentUser.nombre,
+      corredorEmail: currentUser.email,
+      corredorInmobiliaria: currentUser.nombre
+    });
+    setEligiendoMandatoId(null);
+    if (res?.mandato) {
+      setMandatosProyecto((prev) => prev.map((x) => (x.id === res.mandato.id ? res.mandato : x)));
+      setPartnerFeedback(
+        res.emailNotification?.enviado
+          ? `✅ Unidad ${m.socioUnidad} marcada para ofrecer. Email automático enviado a Admin y Socio con tus datos.`
+          : `✅ Unidad ${m.socioUnidad} marcada para ofrecer. Se registró la notificación para Admin y Socio.`
+      );
+    }
+  };
 
   // Parámetros financieros del proyecto
   const costoDeptoBase = Number(obra.params?.costoDepto) > 0 ? Number(obra.params.costoDepto) : 70000;
@@ -555,6 +598,118 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
                 <span className="text-[11px] text-slate-400 block">{cantidadDeptos} unidades fijadas</span>
               </div>
             </div>
+
+            {/* 1.5. Sección de Unidades para Partner Inmobiliaria (visible para Partner, Admin o si hay mandatos activos) */}
+            {(currentUser?.role === 'inmobiliaria' || isAdmin || mandatosProyecto.length > 0) && (
+              <div className="bg-slate-900/90 border border-cyan-500/40 rounded-3xl p-5 sm:p-7 space-y-4 shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400 shrink-0">
+                      <Building2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-extrabold text-white">
+                        Unidades Disponibles para Partner Inmobiliaria (Comisión 3%)
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        Unidades de esta obra con mandato de alquiler o venta. Al elegir una unidad, se marca en el proyecto, en el socio, en el admin y se envía email automático con los datos del Partner.
+                      </p>
+                    </div>
+                  </div>
+                  {currentUser?.role === 'inmobiliaria' && onIrAPortalPartner && (
+                    <button
+                      type="button"
+                      onClick={onIrAPortalPartner}
+                      className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0"
+                    >
+                      Ir a Mi Portal Partner →
+                    </button>
+                  )}
+                </div>
+
+                {partnerFeedback && (
+                  <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 font-semibold">
+                    {partnerFeedback}
+                  </div>
+                )}
+
+                {mandatosDisponiblesPartner.length === 0 && mandatosElegidosPorPartner.length === 0 ? (
+                  <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span>
+                      Aún no hay socios de <strong className="text-white">{obra.nombre}</strong> que hayan activado mandato de Alquiler o Venta en sus unidades.
+                    </span>
+                    <span className="text-cyan-300 font-semibold whitespace-nowrap">
+                      {cantidadDeptos} unidades totales en la obra
+                    </span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {mandatosDisponiblesPartner.map((m) => (
+                      <div
+                        key={m.id}
+                        className="p-4 rounded-2xl bg-slate-950/80 border border-emerald-500/40 flex flex-col justify-between gap-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <strong className="text-sm font-black text-white">{m.socioUnidad}</strong>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                Disponible • {m.tipoGestion === 'venta' ? 'Venta' : 'Alquiler'}
+                              </span>
+                            </div>
+                            <span className="text-xs text-slate-400 block mt-0.5">
+                              Socio: {m.socioNombre} • Comisión Partner: 3%
+                            </span>
+                          </div>
+                          <strong className="text-sm font-black text-emerald-300 font-mono whitespace-nowrap">
+                            USD {Number(m.precioObjetivoUsd || costoDeptoBase).toLocaleString('es-AR')}
+                          </strong>
+                        </div>
+                        {currentUser?.role === 'inmobiliaria' ? (
+                          <button
+                            type="button"
+                            disabled={eligiendoMandatoId === m.id}
+                            onClick={() => handleElegirUnidadDesdeObra(m)}
+                            className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 disabled:opacity-50 text-slate-950 font-black text-xs cursor-pointer transition"
+                          >
+                            {eligiendoMandatoId === m.id ? 'Marcando y enviando emails...' : 'Elegir Unidad para Ofrecer'}
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-amber-300 font-semibold">
+                            Esperando que un Partner Inmobiliaria la elija para ofrecerla
+                          </span>
+                        )}
+                      </div>
+                    ))}
+
+                    {mandatosElegidosPorPartner.map((m) => (
+                      <div
+                        key={m.id}
+                        className="p-4 rounded-2xl bg-cyan-950/25 border border-cyan-500/40 flex flex-col justify-between gap-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <strong className="text-sm font-black text-white">{m.socioUnidad}</strong>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                                Elegida por Partner • {m.tipoGestion === 'venta' ? 'Venta' : 'Alquiler'}
+                              </span>
+                            </div>
+                            <span className="text-xs text-slate-300 block mt-1">
+                              Partner: <strong className="text-cyan-200">{m.corredorInmobiliaria || m.corredorNombre}</strong>
+                              {m.corredorEmail ? ` (${m.corredorEmail})` : ''}
+                            </span>
+                          </div>
+                          <span className="text-xs font-mono font-bold text-cyan-300 whitespace-nowrap">
+                            3% Comisión
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* 2. Estructura y Desglose de Gastos del Fideicomiso */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5">

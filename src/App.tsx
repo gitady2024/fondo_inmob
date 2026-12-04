@@ -1334,6 +1334,8 @@ export const App: React.FC = () => {
                   : undefined
               }
               isAdmin={currentUser?.role === 'admin'}
+              currentUser={currentUser}
+              onIrAPortalPartner={currentUser?.role === 'inmobiliaria' ? () => navigateTo('app') : undefined}
               onDeleteObra={currentUser?.role === 'admin' ? handleDeleteObra : undefined}
             />
 
