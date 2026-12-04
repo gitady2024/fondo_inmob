@@ -200,7 +200,9 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
                       ) : (
                         <Clock className="w-3 h-3" />
                       )}
-                      {m.estadoMandato === 'asignado' ? `Asignado: ${m.corredorNombre}` : 'Pendiente de Corredor'}
+                      {m.estadoMandato === 'asignado'
+                        ? `${m.elegidaPorPartner ? 'Elegida por Partner' : 'Asignado'}: ${m.corredorNombre}`
+                        : 'Pendiente de Partner'}
                     </span>
                   </div>
 
@@ -209,7 +211,8 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
                     <strong className="text-emerald-300">
                       USD {Number(m.precioObjetivoUsd || 0).toLocaleString('es-AR')}
                     </strong>{' '}
-                    • Interesados: <strong className="text-white">{m.interesados?.length || 0}</strong> • Estado:{' '}
+                    • Comisión: <strong className="text-cyan-300">{m.comisionPct || 3}%</strong> • Interesados:{' '}
+                    <strong className="text-white">{m.interesados?.length || 0}</strong> • Estado:{' '}
                     <strong className="uppercase text-sky-300">{m.estadoComercial}</strong>
                   </div>
                 </div>
@@ -222,7 +225,7 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
                       setCorredorEmail(m.corredorEmail || corredoresRegistrados[0]?.email || '');
                       setCorredorNombre(m.corredorNombre || corredoresRegistrados[0]?.nombre || '');
                       setCorredorWhatsapp(m.corredorWhatsapp || '');
-                      setComisionPct(m.comisionPct || (m.tipoGestion === 'venta' ? 3 : 5));
+                      setComisionPct(m.comisionPct || 3);
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer whitespace-nowrap"
                   >

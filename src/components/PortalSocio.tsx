@@ -1247,17 +1247,37 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                       Destino Comercial de Mi Unidad (Inmobiliaria Partner)
                     </h4>
                     <p className="text-xs text-slate-400">
-                      Si no vas a habitar tu departamento, solicitá gestión de arriendo o venta con una inmobiliaria autorizada.
+                      Si no vas a habitar tu departamento, solicitá gestión de arriendo o venta con una inmobiliaria autorizada. Comisión fija del <strong className="text-cyan-300">3%</strong> sobre el valor total de la unidad ({fmtMoneda((currentFondo.params?.costoDepto || 70000) * 0.03)}).
                     </p>
                   </div>
                   {mandatoActual && (
                     <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 whitespace-nowrap self-start sm:self-auto">
                       {mandatoActual.estadoMandato === 'asignado'
-                        ? `Asignado a ${mandatoActual.corredorNombre} (${mandatoActual.estadoComercial.toUpperCase()})`
-                        : 'Solicitud en revisión fiduciaria'}
+                        ? `Elegida por Partner: ${mandatoActual.corredorNombre} (${mandatoActual.estadoComercial.toUpperCase()})`
+                        : 'Disponible para Partner Inmobiliaria (3%)'}
                     </span>
                   )}
                 </div>
+
+                {mandatoActual && mandatoActual.estadoMandato === 'asignado' && (
+                  <div className="p-3.5 rounded-2xl bg-cyan-950/30 border border-cyan-500/40 text-xs space-y-1.5">
+                    <div className="font-bold text-cyan-200 flex items-center justify-between flex-wrap gap-2">
+                      <span>🏢 Tu unidad fue elegida por un Partner Inmobiliaria para ofrecerla</span>
+                      <span className="text-[11px] font-mono text-cyan-300">Comisión fiduciaria: {mandatoActual.comisionPct || 3}%</span>
+                    </div>
+                    <div className="text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
+                      <span><strong>Partner:</strong> {mandatoActual.corredorInmobiliaria || mandatoActual.corredorNombre}</span>
+                      {mandatoActual.corredorEmail && <span><strong>Email:</strong> {mandatoActual.corredorEmail}</span>}
+                      {(mandatoActual.corredorTelefono || mandatoActual.corredorWhatsapp) && (
+                        <span><strong>Tel/WhatsApp:</strong> {mandatoActual.corredorTelefono || mandatoActual.corredorWhatsapp}</span>
+                      )}
+                      {mandatoActual.corredorMatricula && <span><strong>Matrícula:</strong> {mandatoActual.corredorMatricula}</span>}
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Podés comunicarte directamente con el Partner para solicitar información y negociar por separado los detalles comerciales.
+                    </p>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {(
@@ -1331,6 +1351,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                             pisoLetra: `Piso ${pisoAsignado}° "${letraUnidad}"`,
                             avancePct: avanceObraGlobal,
                             observacionesSocio: destinoObs,
+                            comisionPct: 3,
                           });
                           setGuardandoDestino(false);
                           if (res) {

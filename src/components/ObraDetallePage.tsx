@@ -24,8 +24,10 @@ import {
   FolderCheck,
   Percent,
   ArrowRight,
-  Trash2
+  Trash2,
+  Building2
 } from 'lucide-react';
+import { apiGetMandatosInmobiliarios, type MandatoInmobiliario } from '../services/apiClient';
 
 interface ObraDetallePageProps {
   obra: FondoGuardado;
@@ -54,6 +56,19 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
 }) => {
   const [tabActiva, setTabActiva] = useState<'financiero' | 'tecnico' | 'resumen'>('financiero');
   const [fotoActivaIndex, setFotoActivaIndex] = useState<number>(0);
+  const [mandatoPartnerTipo, setMandatoPartnerTipo] = useState<'uso_personal' | 'arriendo' | 'venta'>('uso_personal');
+  const [mandatosProyecto, setMandatosProyecto] = useState<MandatoInmobiliario[]>([]);
+
+  useEffect(() => {
+    apiGetMandatosInmobiliarios({ fondoId: obra.id }).then((res) => {
+      if (res) setMandatosProyecto(res);
+    });
+  }, [obra.id]);
+
+  const mandatosElegidosPorPartner = useMemo(
+    () => mandatosProyecto.filter((m) => m.estadoMandato !== 'cancelado_uso_personal' && (m.estadoMandato === 'asignado' || m.elegidaPorPartner)),
+    [mandatosProyecto]
+  );
 
   // Parámetros financieros del proyecto
   const costoDeptoBase = Number(obra.params?.costoDepto) > 0 ? Number(obra.params.costoDepto) : 70000;
@@ -61,18 +76,20 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
   const cantidadDeptos = Number(obra.params?.cantidadDeptos) > 0 ? Number(obra.params.cantidadDeptos) : 10;
   const fechaInicio = obra.params?.fechaInicio || new Date().toISOString().slice(0, 7);
 
-  // Gastos del fideicomiso reactivos
+  // Gastos del fideicomiso reactivos (incluye 3% Partner opcional en Alquiler/Venta)
   const gastosConfig = useMemo(() => ({
     formaPagoGastos: obra.gastos?.formaPagoGastos || 'final',
     comisionGestion: obra.gastos?.comisionGestion ?? 7,
     comisionEscribania: obra.gastos?.comisionEscribania ?? 3,
+    comisionPartner: mandatoPartnerTipo !== 'uso_personal' ? 3 : 0,
     otrosGastos: obra.gastos?.otrosGastos ?? 500
   }), [
     obra.id,
     obra.gastos?.formaPagoGastos,
     obra.gastos?.comisionGestion,
     obra.gastos?.comisionEscribania,
-    obra.gastos?.otrosGastos
+    obra.gastos?.otrosGastos,
+    mandatoPartnerTipo
   ]);
 
   // Datos Técnicos completos (con fallback a valores oficiales si están vacíos)
@@ -387,6 +404,14 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
                 <span className="px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 text-xs font-mono font-bold">
                   {cantidadCuotasBase} Cuotas Mensuales
                 </span>
+                {mandatosElegidosPorPartner.length > 0 && (
+                  <span className="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold inline-flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>
+                      {mandatosElegidosPorPartner.length} {mandatosElegidosPorPartner.length === 1 ? 'Unidad elegida por Partner' : 'Unidades elegidas por Partner'}
+                    </span>
+                  </span>
+                )}
               </div>
 
               <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -553,7 +578,62 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Selector opcional de Mandato Partner Inmobiliaria (3%) */}
+              <div className="p-4 rounded-2xl bg-cyan-950/20 border border-cyan-500/30 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <div>
+                      <span className="text-xs font-bold text-cyan-200 block">
+                        Opcional: Mandato con Partner Inmobiliaria (3% sobre valor total)
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        Si no vas a usar el departamento para vivienda propia, podés elegir mandato de alquiler o venta para que un Partner lo ofrezca.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMandatoPartnerTipo('uso_personal')}
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer text-left ${
+                      mandatoPartnerTipo === 'uso_personal'
+                        ? 'bg-slate-800 border-emerald-500/60 text-white shadow-sm'
+                        : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="block">Uso Personal (Sin mandato)</span>
+                    <span className="text-[10px] font-normal text-slate-400">0% comisión inmobiliaria</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMandatoPartnerTipo('arriendo')}
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer text-left ${
+                      mandatoPartnerTipo === 'arriendo'
+                        ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-sm'
+                        : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="block">Mandato de Alquiler</span>
+                    <span className="text-[10px] font-normal text-cyan-300/80">Comisión Partner 3% ({fmtMoneda(costoDeptoBase * 0.03)})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMandatoPartnerTipo('venta')}
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer text-left ${
+                      mandatoPartnerTipo === 'venta'
+                        ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-sm'
+                        : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="block">Mandato de Venta</span>
+                    <span className="text-[10px] font-normal text-cyan-300/80">Comisión Partner 3% ({fmtMoneda(costoDeptoBase * 0.03)})</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 space-y-2">
                   <div className="flex justify-between items-center text-xs text-slate-400">
                     <span>Comisión de Gestión</span>
@@ -590,6 +670,29 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
                   </strong>
                   <p className="text-[11px] text-slate-500 leading-tight">
                     Seguro de caución, tasas de sellado, mantenimiento bancario y timbrados.
+                  </p>
+                </div>
+
+                <div className={`p-4 rounded-2xl border space-y-2 transition ${
+                  mandatoPartnerTipo !== 'uso_personal'
+                    ? 'bg-cyan-950/30 border-cyan-500/50'
+                    : 'bg-slate-950/40 border-slate-800/60 opacity-70'
+                }`}>
+                  <div className="flex justify-between items-center text-xs text-slate-400">
+                    <span className="text-cyan-300 font-semibold">Partner Inmobiliaria</span>
+                    <span className="font-mono font-bold text-cyan-400">
+                      {mandatoPartnerTipo !== 'uso_personal' ? '3%' : 'Opcional'}
+                    </span>
+                  </div>
+                  <strong className="text-lg font-black text-white font-mono block">
+                    {fmtMoneda(gastosCalculados.montoPartner || 0)}
+                  </strong>
+                  <p className="text-[11px] text-slate-500 leading-tight">
+                    {mandatoPartnerTipo === 'arriendo'
+                      ? 'Mandato de Alquiler (3% valor unidad). El Partner negociará los detalles por separado.'
+                      : mandatoPartnerTipo === 'venta'
+                      ? 'Mandato de Venta (3% valor unidad). El Partner negociará los detalles por separado.'
+                      : 'Sin mandato activo. Activá Alquiler o Venta arriba para incluirlo.'}
                   </p>
                 </div>
               </div>

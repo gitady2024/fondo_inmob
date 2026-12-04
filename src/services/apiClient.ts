@@ -929,7 +929,12 @@ export interface MandatoInmobiliario {
   corredorNombre: string;
   corredorEmail: string;
   corredorWhatsapp: string;
+  corredorTelefono?: string;
+  corredorInmobiliaria?: string;
+  corredorMatricula?: string;
   comisionPct: number;
+  elegidaPorPartner?: boolean;
+  fechaEleccionPartner?: string;
   observacionesCorredor: string;
   interesados: MandatoInteresado[];
   creadoEn?: string;
@@ -940,12 +945,14 @@ export async function apiGetMandatosInmobiliarios(params?: {
   fondoId?: string;
   socioId?: number;
   corredorEmail?: string;
+  disponiblesParaPartner?: boolean;
 }): Promise<MandatoInmobiliario[] | null> {
   try {
     const qs = new URLSearchParams();
     if (params?.fondoId) qs.set('fondoId', params.fondoId);
     if (params?.socioId !== undefined) qs.set('socioId', String(params.socioId));
     if (params?.corredorEmail) qs.set('corredorEmail', params.corredorEmail);
+    if (params?.disponiblesParaPartner) qs.set('disponiblesParaPartner', 'true');
     const q = qs.toString();
     const res = await fetchWithTimeout(`${API_BASE_URL}/api/mandatos-inmobiliarios${q ? `?${q}` : ''}`, {
       method: 'GET'
@@ -983,6 +990,37 @@ export async function apiActualizarMandatoInmobiliario(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updates)
     });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiElegirUnidadPartner(
+  mandatoId: string,
+  partner: {
+    corredorId?: string;
+    corredorNombre: string;
+    corredorEmail: string;
+    corredorWhatsapp?: string;
+    corredorTelefono?: string;
+    corredorInmobiliaria?: string;
+    corredorMatricula?: string;
+  }
+): Promise<{
+  mandato: MandatoInmobiliario;
+  emailNotification?: { destinatarios: string[]; enviado: boolean; estado: string; error?: string | null };
+} | null> {
+  try {
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/api/mandatos-inmobiliarios/${encodeURIComponent(mandatoId)}/elegir`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(partner)
+      }
+    );
     if (!res.ok) return null;
     return await res.json();
   } catch {

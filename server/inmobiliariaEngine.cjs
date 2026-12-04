@@ -23,6 +23,13 @@ function listarMandatos(DB, filters = {}) {
   if (filters.socioId !== undefined && filters.socioId !== null && filters.socioId !== '') {
     list = list.filter((m) => Number(m.socioId) === Number(filters.socioId));
   }
+  if (filters.disponiblesParaPartner) {
+    list = list.filter(
+      (m) =>
+        m.estadoMandato !== 'cancelado_uso_personal' &&
+        (!m.corredorEmail || m.estadoMandato === 'pendiente_aprobacion' || m.estadoMandato === 'aprobado_sin_corredor')
+    );
+  }
   if (filters.corredorEmail) {
     const target = String(filters.corredorEmail).trim().toLowerCase();
     list = list.filter(
@@ -96,7 +103,11 @@ function crearOSolicitarMandato(DB, payload = {}) {
     corredorNombre: payload.corredorNombre || '',
     corredorEmail: payload.corredorEmail || '',
     corredorWhatsapp: payload.corredorWhatsapp || '',
-    comisionPct: Number(payload.comisionPct) || (tipoGestion === 'venta' ? 3 : 5),
+    corredorTelefono: payload.corredorTelefono || payload.corredorWhatsapp || '',
+    corredorInmobiliaria: payload.corredorInmobiliaria || '',
+    corredorMatricula: payload.corredorMatricula || '',
+    comisionPct: Number(payload.comisionPct) || 3,
+    elegidaPorPartner: Boolean(payload.corredorEmail),
     observacionesCorredor: '',
     interesados: [],
     creadoEn: now,
@@ -124,6 +135,38 @@ function actualizarMandato(DB, mandatoId, updates = {}) {
       next.estadoComercial = 'disponible';
     }
   }
+
+  DB.mandatosInmobiliarios[idx] = next;
+  return next;
+}
+
+function elegirUnidadPorPartner(DB, mandatoId, partnerInfo = {}) {
+  ensureInmobiliariaDB(DB);
+  const idx = DB.mandatosInmobiliarios.findIndex((m) => m.id === mandatoId);
+  if (idx === -1) return { error: 'Mandato inmobiliario no encontrado' };
+
+  const prev = DB.mandatosInmobiliarios[idx];
+  if (prev.estadoMandato === 'cancelado_uso_personal') {
+    return { error: 'El socio canceló el mandato para uso personal' };
+  }
+
+  const now = new Date().toISOString();
+  const next = {
+    ...prev,
+    estadoMandato: 'asignado',
+    estadoComercial: prev.estadoComercial === 'pendiente' || !prev.estadoComercial ? 'disponible' : prev.estadoComercial,
+    elegidaPorPartner: true,
+    fechaEleccionPartner: now,
+    comisionPct: 3,
+    corredorId: partnerInfo.corredorId || prev.corredorId || '',
+    corredorNombre: String(partnerInfo.corredorNombre || partnerInfo.nombre || 'Partner Inmobiliaria').trim(),
+    corredorEmail: String(partnerInfo.corredorEmail || partnerInfo.email || '').trim().toLowerCase(),
+    corredorWhatsapp: String(partnerInfo.corredorWhatsapp || partnerInfo.telefono || '').trim(),
+    corredorTelefono: String(partnerInfo.corredorTelefono || partnerInfo.telefono || partnerInfo.corredorWhatsapp || '').trim(),
+    corredorInmobiliaria: String(partnerInfo.corredorInmobiliaria || partnerInfo.inmobiliaria || partnerInfo.corredorNombre || partnerInfo.nombre || '').trim(),
+    corredorMatricula: String(partnerInfo.corredorMatricula || partnerInfo.matricula || '').trim(),
+    actualizadoEn: now,
+  };
 
   DB.mandatosInmobiliarios[idx] = next;
   return next;
@@ -157,5 +200,6 @@ module.exports = {
   listarMandatos,
   crearOSolicitarMandato,
   actualizarMandato,
+  elegirUnidadPorPartner,
   registrarInteresadoMandato,
 };

@@ -32,7 +32,8 @@ export const formatFecha = (
 export const calcularGastos = (costoDepto: number, gastos: GastosConfigState, cuotasTotales: number) => {
   const montoGestion = costoDepto * (gastos.comisionGestion / 100);
   const montoEscribania = costoDepto * (gastos.comisionEscribania / 100);
-  const gastosTotales = montoGestion + montoEscribania + gastos.otrosGastos;
+  const montoPartner = costoDepto * ((gastos.comisionPartner || 0) / 100);
+  const gastosTotales = montoGestion + montoEscribania + montoPartner + gastos.otrosGastos;
   const recargoGastosPorCuota =
     gastos.formaPagoGastos === 'prorrateado' && cuotasTotales > 0
       ? gastosTotales / cuotasTotales
@@ -42,6 +43,7 @@ export const calcularGastos = (costoDepto: number, gastos: GastosConfigState, cu
   return {
     montoGestion,
     montoEscribania,
+    montoPartner,
     gastosTotales,
     recargoGastosPorCuota,
     pagoFinalGastos

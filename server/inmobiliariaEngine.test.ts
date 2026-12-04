@@ -6,6 +6,7 @@ const {
   listarMandatos,
   crearOSolicitarMandato,
   actualizarMandato,
+  elegirUnidadPorPartner,
   registrarInteresadoMandato,
 } = require('./inmobiliariaEngine.cjs');
 
@@ -63,5 +64,44 @@ describe('inmobiliariaEngine - Mandatos de Arriendo y Venta', () => {
     });
     expect(cancelado.estadoMandato).toBe('cancelado_uso_personal');
     expect(listarMandatos(DB, { corredorEmail: 'partner@inmo.com' }).length).toBe(0);
+  });
+
+  it('aplica comisión fija del 3% y permite al Partner elegir la unidad para ofrecerla', () => {
+    const DB: any = {};
+    const mArriendo = crearOSolicitarMandato(DB, {
+      fondoId: 'f1',
+      fondoNombre: 'Family Homes La Lucía',
+      socioId: 3,
+      socioNombre: 'Socio Tres',
+      socioUnidad: 'Departamento 3',
+      socioEmail: 'socio3@test.com',
+      tipoGestion: 'arriendo',
+      precioObjetivoUsd: 75000,
+    });
+    expect(mArriendo.comisionPct).toBe(3);
+
+    // Disponible para que cualquier Partner la elija
+    const disponibles = listarMandatos(DB, { disponiblesParaPartner: true });
+    expect(disponibles.length).toBe(1);
+    expect(disponibles[0].id).toBe(mArriendo.id);
+
+    // Partner elige la unidad
+    const elegida = elegirUnidadPorPartner(DB, mArriendo.id, {
+      corredorNombre: 'Inmobiliaria San Juan',
+      corredorEmail: 'partner@sanjuan.com',
+      corredorWhatsapp: '+5492641234567',
+      corredorMatricula: 'CPI 999',
+    });
+
+    expect(elegida.estadoMandato).toBe('asignado');
+    expect(elegida.elegidaPorPartner).toBe(true);
+    expect(elegida.comisionPct).toBe(3);
+    expect(elegida.corredorEmail).toBe('partner@sanjuan.com');
+    expect(elegida.corredorMatricula).toBe('CPI 999');
+
+    // Ya no figura en disponiblesParaPartner
+    expect(listarMandatos(DB, { disponiblesParaPartner: true }).length).toBe(0);
+    // Sí figura en la cartera del Partner que la eligió
+    expect(listarMandatos(DB, { corredorEmail: 'partner@sanjuan.com' }).length).toBe(1);
   });
 });

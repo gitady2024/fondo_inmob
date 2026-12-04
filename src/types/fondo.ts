@@ -40,6 +40,7 @@ export interface GastosConfigState {
   formaPagoGastos: FormaPagoGastos;
   comisionGestion: number; // Porcentaje ej: 7
   comisionEscribania: number; // Porcentaje ej: 3
+  comisionPartner?: number; // Porcentaje opcional 3% si elige Partner Inmobiliaria
   otrosGastos: number; // Monto fijo en $
 }
 

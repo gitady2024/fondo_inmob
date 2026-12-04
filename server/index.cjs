@@ -35,6 +35,7 @@ const {
   listarMandatos,
   crearOSolicitarMandato,
   actualizarMandato,
+  elegirUnidadPorPartner,
   registrarInteresadoMandato
 } = require('./inmobiliariaEngine.cjs');
 
@@ -899,7 +900,8 @@ const server = http.createServer(async (req, res) => {
       const fondoId = url.searchParams.get('fondoId') || undefined;
       const socioId = url.searchParams.get('socioId') || undefined;
       const corredorEmail = url.searchParams.get('corredorEmail') || undefined;
-      const list = listarMandatos(DB, { fondoId, socioId, corredorEmail });
+      const disponiblesParaPartner = url.searchParams.get('disponiblesParaPartner') === 'true';
+      const list = listarMandatos(DB, { fondoId, socioId, corredorEmail, disponiblesParaPartner });
       return sendJson(res, 200, list);
     }
 
@@ -908,6 +910,86 @@ const server = http.createServer(async (req, res) => {
       const result = crearOSolicitarMandato(DB, body);
       saveDatabaseAtomic(DB);
       return sendJson(res, 201, result);
+    }
+
+    if (pathname.startsWith('/api/mandatos-inmobiliarios/') && pathname.endsWith('/elegir') && method === 'POST') {
+      const mandatoId = decodeURIComponent(
+        pathname.replace('/api/mandatos-inmobiliarios/', '').replace('/elegir', '')
+      );
+      const body = await parseJsonBody(req);
+      const result = elegirUnidadPorPartner(DB, mandatoId, body);
+      if (result.error) return sendJson(res, 404, result);
+      saveDatabaseAtomic(DB);
+
+      // Disparar automáticamente email a Admin y al Socio con todos los datos del Partner
+      const adminEmails = Array.from(
+        new Set(
+          [
+            process.env.ADMIN_EMAIL || 'qdoblea@gmail.com',
+            ...(DB.usuarios || [])
+              .filter((u) => u.role === 'admin' && u.email)
+              .map((u) => String(u.email).trim().toLowerCase())
+          ].filter(Boolean)
+        )
+      );
+      const socioUser = (DB.usuarios || []).find(
+        (u) => u.role === 'socio' && Number(u.socioId) === Number(result.socioId)
+      );
+      const socioEmail = String(result.socioEmail || socioUser?.email || '').trim().toLowerCase();
+      const destinatarios = Array.from(new Set([...adminEmails, ...(socioEmail ? [socioEmail] : [])]));
+
+      const smtpUser = process.env.SMTP_USER || REMITENTE_DEFAULT;
+      const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
+      const tipoLabel = result.tipoGestion === 'venta' ? 'VENTA' : 'ALQUILER';
+      const asunto = `Inverfondo • Partner Inmobiliario eligió unidad ${result.socioUnidad} (${tipoLabel})`;
+      const cuerpoTexto = [
+        `El Partner Inmobiliario ha elegido la unidad para ofrecerla bajo mandato de ${tipoLabel}.`,
+        ``,
+        `Detalle de la Unidad:`,
+        `- Proyecto: ${result.fondoNombre}`,
+        `- Unidad: ${result.socioUnidad} (Socio: ${result.socioNombre})`,
+        `- Tipo de mandato: ${tipoLabel}`,
+        `- Comisión Partner Fiduciaria: ${result.comisionPct || 3}% del valor total de la unidad`,
+        ``,
+        `Datos completos del Partner Inmobiliaria (para contacto directo e inmediato):`,
+        `- Partner / Inmobiliaria: ${result.corredorInmobiliaria || result.corredorNombre}`,
+        `- Corredor responsable: ${result.corredorNombre}`,
+        `- Email: ${result.corredorEmail || 'No informado'}`,
+        `- Teléfono / WhatsApp: ${result.corredorTelefono || result.corredorWhatsapp || 'No informado'}`,
+        `- Matrícula: ${result.corredorMatricula || 'No informada'}`,
+        ``,
+        `Nota: La Inmobiliaria negociará por separado los detalles comerciales directamente con el socio.`
+      ].join('\n');
+
+      let emailNotification = {
+        destinatarios,
+        enviado: false,
+        estado: smtpPass ? 'pendiente' : 'pendiente_smtp',
+        error: null
+      };
+
+      if (smtpPass && destinatarios.length > 0) {
+        try {
+          const nodemailer = require('nodemailer');
+          const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: smtpUser, pass: smtpPass }
+          });
+          await transporter.sendMail({
+            from: `"Inverfondo • Red Partners" <${smtpUser}>`,
+            to: destinatarios.join(', '),
+            subject: asunto,
+            text: cuerpoTexto
+          });
+          emailNotification.enviado = true;
+          emailNotification.estado = 'enviado';
+        } catch (err) {
+          emailNotification.estado = 'error';
+          emailNotification.error = err?.message || String(err);
+        }
+      }
+
+      return sendJson(res, 200, { mandato: result, emailNotification });
     }
 
     if (pathname.startsWith('/api/mandatos-inmobiliarios/') && pathname.endsWith('/interesados') && method === 'POST') {

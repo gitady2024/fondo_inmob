@@ -11,6 +11,9 @@ import {
   X,
   MessageCircle,
   MapPin,
+  CheckCircle2,
+  Mail,
+  Sparkles,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import type { UserProfile } from '../types/auth';
@@ -18,6 +21,7 @@ import {
   type MandatoInmobiliario,
   apiGetMandatosInmobiliarios,
   apiActualizarMandatoInmobiliario,
+  apiElegirUnidadPartner,
   apiRegistrarInteresadoMandato,
 } from '../services/apiClient';
 
@@ -88,7 +92,12 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
   onShowToast,
 }) => {
   const [mandatos, setMandatos] = useState<MandatoInmobiliario[]>([]);
+  const [disponibles, setDisponibles] = useState<MandatoInmobiliario[]>([]);
+  const [vistaPartner, setVistaPartner] = useState<'cartera' | 'disponibles'>('disponibles');
   const [loading, setLoading] = useState(true);
+  const [eligiendoId, setEligiendoId] = useState<string | null>(null);
+  const [partnerWhatsapp, setPartnerWhatsapp] = useState('+54 9 264 555 0000');
+  const [partnerMatricula, setPartnerMatricula] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'arriendo' | 'venta'>('todos');
   const [mandatoInteresados, setMandatoInteresados] = useState<MandatoInmobiliario | null>(null);
   const [intNombre, setIntNombre] = useState('');
@@ -98,16 +107,43 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
 
   const cargarCartera = useCallback(async () => {
     setLoading(true);
-    const data = await apiGetMandatosInmobiliarios(
-      user.email ? { corredorEmail: user.email } : undefined
-    );
-    if (data) setMandatos(data);
+    const [dataCartera, dataDisponibles] = await Promise.all([
+      apiGetMandatosInmobiliarios(user.email ? { corredorEmail: user.email } : undefined),
+      apiGetMandatosInmobiliarios({ disponiblesParaPartner: true }),
+    ]);
+    if (dataCartera) setMandatos(dataCartera);
+    if (dataDisponibles) setDisponibles(dataDisponibles);
     setLoading(false);
   }, [user.email]);
 
   useEffect(() => {
     cargarCartera();
   }, [cargarCartera]);
+
+  const handleElegirUnidad = async (m: MandatoInmobiliario) => {
+    setEligiendoId(m.id);
+    const res = await apiElegirUnidadPartner(m.id, {
+      corredorId: user.id,
+      corredorNombre: user.nombre,
+      corredorEmail: user.email,
+      corredorWhatsapp: partnerWhatsapp.trim(),
+      corredorTelefono: partnerWhatsapp.trim(),
+      corredorInmobiliaria: user.nombre,
+      corredorMatricula: partnerMatricula.trim(),
+    });
+    setEligiendoId(null);
+    if (res?.mandato) {
+      setDisponibles((prev) => prev.filter((x) => x.id !== m.id));
+      setMandatos((prev) => [res.mandato, ...prev.filter((x) => x.id !== res.mandato.id)]);
+      setVistaPartner('cartera');
+      const emailMsg = res.emailNotification?.enviado
+        ? 'Email automático enviado a Admin y al Socio con tus datos.'
+        : 'Notificación registrada para Admin y Socio con tus datos de contacto.';
+      onShowToast?.(`✅ Unidad ${m.socioUnidad} elegida para ofrecer. ${emailMsg}`);
+    } else {
+      onShowToast?.('⚠️ No se pudo elegir la unidad en este momento.');
+    }
+  };
 
   const filtrados = useMemo(() => {
     return mandatos.filter((m) => filtroTipo === 'todos' || m.tipoGestion === filtroTipo);
@@ -208,33 +244,147 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
         </div>
       </div>
 
-      {/* Filtros */}
-      <div className="flex flex-wrap items-center gap-2">
-        {(['todos', 'arriendo', 'venta'] as const).map((t) => (
+      {/* Datos de Contacto del Partner (se envían por email al elegir unidad) */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="text-[11px] font-bold text-slate-400 uppercase block mb-1">
+            Teléfono / WhatsApp de Contacto Directo
+          </label>
+          <input
+            type="text"
+            value={partnerWhatsapp}
+            onChange={(e) => setPartnerWhatsapp(e.target.value)}
+            placeholder="+54 9 264 ..."
+            className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white outline-none focus:border-cyan-500"
+          />
+        </div>
+        <div>
+          <label className="text-[11px] font-bold text-slate-400 uppercase block mb-1">
+            Matrícula Profesional / Registro (Opcional)
+          </label>
+          <input
+            type="text"
+            value={partnerMatricula}
+            onChange={(e) => setPartnerMatricula(e.target.value)}
+            placeholder="Ej: Mat. CPI N° 142"
+            className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white outline-none focus:border-cyan-500"
+          />
+        </div>
+      </div>
+
+      {/* Selector de Vista: Disponibles para Elegir vs Mi Cartera Activa */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            key={t}
             type="button"
-            onClick={() => setFiltroTipo(t)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border whitespace-nowrap cursor-pointer ${
-              filtroTipo === t
-                ? 'bg-cyan-600 text-white border-cyan-500'
-                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+            onClick={() => setVistaPartner('disponibles')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 ${
+              vistaPartner === 'disponibles'
+                ? 'bg-emerald-600 text-white border-emerald-500'
+                : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
             }`}
           >
-            {t === 'todos' ? 'Toda mi Cartera' : t === 'arriendo' ? 'Solo Arriendos' : 'Solo Ventas / Cesiones'}
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Unidades Disponibles ({disponibles.length})</span>
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => setVistaPartner('cartera')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 ${
+              vistaPartner === 'cartera'
+                ? 'bg-cyan-600 text-white border-cyan-500'
+                : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Mi Cartera Elegida ({mandatos.length})</span>
+          </button>
+        </div>
+
+        {vistaPartner === 'cartera' && (
+          <div className="flex flex-wrap items-center gap-2">
+            {(['todos', 'arriendo', 'venta'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setFiltroTipo(t)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap cursor-pointer ${
+                  filtroTipo === t
+                    ? 'bg-cyan-600 text-white border-cyan-500'
+                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                }`}
+              >
+                {t === 'todos' ? 'Todas' : t === 'arriendo' ? 'Arriendos' : 'Ventas'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Tarjetas de Unidades */}
       {loading ? (
-        <div className="p-10 text-center text-sm text-slate-400">Cargando cartera asignada...</div>
+        <div className="p-10 text-center text-sm text-slate-400">Cargando unidades y mandatos...</div>
+      ) : vistaPartner === 'disponibles' ? (
+        disponibles.length === 0 ? (
+          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-10 text-center space-y-2">
+            <Sparkles className="w-8 h-8 text-slate-600 mx-auto" />
+            <p className="text-sm font-bold text-slate-300">No hay unidades pendientes por elegir en este momento</p>
+            <p className="text-xs text-slate-500">
+              Cuando un socio elija mandato de Alquiler o Venta en su unidad, aparecerá aquí para que puedas tomarla.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {disponibles.map((m) => (
+              <div
+                key={m.id}
+                className="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 space-y-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-black text-white">{m.socioUnidad}</span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase whitespace-nowrap bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                        {m.tipoGestion === 'arriendo' ? 'Mandato Alquiler' : 'Mandato Venta'}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-400 mt-1">
+                      {m.fondoNombre} • Socio: <strong className="text-slate-200">{m.socioNombre}</strong>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-black text-emerald-300 whitespace-nowrap">
+                      USD {Number(m.precioObjetivoUsd || 0).toLocaleString('es-AR')}
+                    </div>
+                    <div className="text-[11px] text-cyan-300 font-bold whitespace-nowrap">
+                      Comisión: 3%
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-xs text-slate-400 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                  Al presionar <strong className="text-white">Elegir Unidad para Ofrecer</strong>, se marcará en el proyecto, en el panel del socio y del administrador, y se disparará un email automático con todos tus datos de contacto.
+                </div>
+
+                <button
+                  type="button"
+                  disabled={eligiendoId === m.id}
+                  onClick={() => handleElegirUnidad(m)}
+                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{eligiendoId === m.id ? 'Registrando y enviando emails...' : 'Elegir Unidad para Ofrecer'}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )
       ) : filtrados.length === 0 ? (
         <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-10 text-center space-y-2">
           <Building2 className="w-8 h-8 text-slate-600 mx-auto" />
-          <p className="text-sm font-bold text-slate-300">No tenés unidades asignadas todavía</p>
+          <p className="text-sm font-bold text-slate-300">No tenés unidades elegidas todavía</p>
           <p className="text-xs text-slate-500">
-            Cuando la Administración Fiduciaria autorice y asigne una unidad a {user.email}, aparecerá automáticamente aquí.
+            Ingresá en la pestaña &ldquo;Unidades Disponibles&rdquo; para elegir una unidad con mandato de Alquiler o Venta.
           </p>
         </div>
       ) : (
@@ -263,6 +413,13 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
                     <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     <span>
                       {m.fondoNombre} • {m.pisoLetra || 'Unidad adjudicada'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-cyan-300/90 mt-1 flex flex-wrap items-center gap-1.5">
+                    <Mail className="w-3 h-3 shrink-0" />
+                    <span>
+                      Socio: <strong className="text-white">{m.socioNombre}</strong>
+                      {m.socioEmail ? ` (${m.socioEmail})` : ''} • Negociar detalles por separado
                     </span>
                   </div>
                 </div>
