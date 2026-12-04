@@ -254,7 +254,7 @@ export const App: React.FC = () => {
 
   // Manejo de selección de portales desde el menú de la cabecera
   const handleSelectPortal = useCallback(
-    (portal: 'admin' | 'socio' | 'tecnico') => {
+    (portal: 'admin' | 'socio' | 'tecnico' | 'inmobiliaria') => {
       if (portal === 'admin') {
         if (currentUser?.role === 'admin') {
           navigateTo('gestion-fiduciaria');
@@ -274,6 +274,13 @@ export const App: React.FC = () => {
           navigateTo('app');
         } else {
           setLoginInitialRole('tecnico');
+          setIsLoginOpen(true);
+        }
+      } else if (portal === 'inmobiliaria') {
+        if (currentUser?.role === 'inmobiliaria') {
+          navigateTo('app');
+        } else {
+          setLoginInitialRole('inmobiliaria');
           setIsLoginOpen(true);
         }
       }

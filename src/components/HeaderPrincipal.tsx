@@ -17,7 +17,8 @@ import {
   Pencil,
   Sparkles,
   MessageSquare,
-  Database
+  Database,
+  Building2
 } from 'lucide-react';
 import { trackSimuladorInicio } from '../services/analyticsService';
 
@@ -493,6 +494,40 @@ export const HeaderPrincipal: React.FC<HeaderPrincipalProps> = ({
                     </div>
                     <span className="text-[11px] text-slate-400 leading-tight mt-0.5">
                       Módulo Técnico y Certificaciones de Obra
+                    </span>
+                  </div>
+                </button>
+
+                {/* Portal 4: Inmobiliaria Partner */}
+                <button
+                  type="button"
+                  id="btn-portal-inmobiliaria"
+                  onClick={() => {
+                    setIsIngresarOpen(false);
+                    if (onSelectPortal) {
+                      onSelectPortal('inmobiliaria');
+                    } else if (user?.role === 'inmobiliaria' && onNavigateApp) {
+                      onNavigateApp();
+                    } else if (onOpenLogin) {
+                      onOpenLogin('inmobiliaria');
+                    }
+                  }}
+                  className="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:text-white hover:bg-cyan-500/15 active:bg-cyan-500/25 flex items-start gap-3 transition cursor-pointer group"
+                >
+                  <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 group-hover:bg-cyan-500/20 group-hover:text-cyan-300 shrink-0 mt-0.5">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <div className="flex flex-col flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-100 group-hover:text-white text-xs sm:text-sm whitespace-nowrap">
+                        Inmobiliaria
+                      </span>
+                      {user?.role === 'inmobiliaria' && (
+                        <span className="text-[10px] text-cyan-400 font-semibold whitespace-nowrap">Activo</span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-400 leading-tight mt-0.5">
+                      Portal de Arriendos y Ventas
                     </span>
                   </div>
                 </button>

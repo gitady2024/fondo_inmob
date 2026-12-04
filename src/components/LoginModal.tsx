@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import type { UserProfile, UserRole } from '../types/auth';
-import { ADMIN_USER, TECNICO_USER } from '../types/auth';
+import { ADMIN_USER, TECNICO_USER, INMOBILIARIA_USER } from '../types/auth';
 import { getUsuariosRegistrados, obtenerNombreVisible } from '../services/userService';
 import {
   Shield,
   User,
   X,
   Building,
+  Building2,
   ArrowRight,
   HardHat,
   Mail,
@@ -74,6 +75,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         ...TECNICO_USER,
         especialidad
       });
+    } else if (selectedRole === 'inmobiliaria') {
+      onLogin(INMOBILIARIA_USER);
     } else {
       // Por defecto, cualquier ingreso de socio nuevo o prospecto entra sin unidad fija asignada
       const prospectoUser: UserProfile = {
@@ -218,7 +221,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               1. Selecciona tu Perfil de Usuario
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               
               {/* ROL: ADMINISTRADOR */}
               <button
@@ -300,6 +303,34 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   <strong className="text-xs block text-white font-bold">Socio / Prospecto</strong>
                   <span className="text-[10px] text-slate-400 leading-tight block mt-0.5">
                     Acceso personal, simulación y estado fiduciario
+                  </span>
+                </div>
+              </button>
+
+              {/* ROL: INMOBILIARIA PARTNER */}
+              <button
+                type="button"
+                onClick={() => setSelectedRole('inmobiliaria')}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                  selectedRole === 'inmobiliaria'
+                    ? 'border-cyan-500 bg-cyan-950/40 text-white shadow-lg shadow-cyan-500/10 ring-2 ring-cyan-500/30'
+                    : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                    selectedRole === 'inmobiliaria' ? 'bg-cyan-600 text-white shadow-md' : 'bg-slate-800 text-slate-400'
+                  }`}>
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  {selectedRole === 'inmobiliaria' && (
+                    <CheckCircle2 className="w-4 h-4 text-cyan-400" />
+                  )}
+                </div>
+                <div>
+                  <strong className="text-xs block text-white font-bold">Inmobiliaria Partner</strong>
+                  <span className="text-[10px] text-slate-400 leading-tight block mt-0.5">
+                    Arriendos, ventas y mandatos de socios
                   </span>
                 </div>
               </button>
@@ -472,6 +503,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   ? 'bg-slate-800 hover:bg-indigo-950/60 text-indigo-300 border-indigo-500/40 hover:border-indigo-500'
                   : selectedRole === 'tecnico'
                   ? 'bg-slate-800 hover:bg-amber-950/60 text-amber-300 border-amber-500/40 hover:border-amber-500'
+                  : selectedRole === 'inmobiliaria'
+                  ? 'bg-slate-800 hover:bg-cyan-950/60 text-cyan-300 border-cyan-500/40 hover:border-cyan-500'
                   : 'bg-slate-800 hover:bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:border-emerald-500'
               }`}
             >
@@ -480,6 +513,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   ? '👑 Acceso Rápido: Administrador Fiduciario'
                   : selectedRole === 'tecnico'
                   ? `🏗️ Acceso Rápido: Equipo Técnico (${especialidad.split(' ')[0]})`
+                  : selectedRole === 'inmobiliaria'
+                  ? '🏢 Acceso Rápido: Inmobiliaria Partner'
                   : '👤 Acceso Rápido: Modo Prospecto / Invitado'}
               </span>
               <ArrowRight className="w-3.5 h-3.5" />
