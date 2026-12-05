@@ -775,10 +775,16 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
             socioId: sId,
             socioNombre: `Socio D${sId}`,
             socioUnidad: `Departamento ${sId}`,
-            tipoGestion: 'arriendo',
+            tipoGestion: gUnidad.tipoMandatoPartner === 'venta' ? 'venta' : 'arriendo',
             precioObjetivoUsd: costoDeptoNum,
             comisionPct: Number(gUnidad.comisionPartner) || 3,
             observacionesSocio: 'Habilitada con participación Partner Inmobiliaria (3%).'
+          }).catch(() => {});
+        } else if (sId && gUnidad && gUnidad.tipoMandatoPartner === 'uso_personal') {
+          apiCrearMandatoInmobiliario({
+            fondoId: res.id,
+            socioId: sId,
+            tipoGestion: 'uso_personal'
           }).catch(() => {});
         }
       }
@@ -1826,7 +1832,10 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
               comisionGestion: overrideActual?.comisionGestion ?? g.comisionGestion,
               comisionEscribania: overrideActual?.comisionEscribania ?? g.comisionEscribania,
               otrosGastos: overrideActual?.otrosGastos ?? g.otrosGastos,
-              comisionPartner: overrideActual?.comisionPartner ?? 0
+              comisionPartner: overrideActual?.comisionPartner ?? 0,
+              tipoMandatoPartner:
+                overrideActual?.tipoMandatoPartner ||
+                (Number(overrideActual?.comisionPartner || 0) > 0 ? 'arriendo' : 'uso_personal')
             };
             const setGastoUnidad = (campo: keyof GastosConfigState, valor: any) => {
               setEditando((prev) => ({
@@ -1836,6 +1845,19 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
                   [unidadGastoEditando]: {
                     ...(prev.gastosPorUnidad?.[unidadGastoEditando] || {}),
                     [campo]: valor
+                  }
+                }
+              }));
+            };
+            const setPartnerUnidad = (tipo: 'uso_personal' | 'arriendo' | 'venta') => {
+              setEditando((prev) => ({
+                ...prev,
+                gastosPorUnidad: {
+                  ...(prev.gastosPorUnidad || {}),
+                  [unidadGastoEditando]: {
+                    ...(prev.gastosPorUnidad?.[unidadGastoEditando] || {}),
+                    tipoMandatoPartner: tipo,
+                    comisionPartner: tipo === 'uso_personal' ? 0 : 3
                   }
                 }
               }));
@@ -1937,14 +1959,15 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
                       onChange={(e) => setGastoUnidad('otrosGastos', e.target.value === '' ? 0 : Number(e.target.value))}
                     />
                   </Campo>
-                  <Campo label="Partner (%)">
+                  <Campo label="Partner Inmob.">
                     <FormSelect
                       disabled={!isAdmin}
-                      value={gUnidad.comisionPartner || 0}
-                      onChange={(e) => setGastoUnidad('comisionPartner', Number(e.target.value))}
+                      value={gUnidad.tipoMandatoPartner}
+                      onChange={(e) => setPartnerUnidad(e.target.value as 'uso_personal' | 'arriendo' | 'venta')}
                     >
-                      <option value={0}>0% (Sin mandato)</option>
-                      <option value={3}>3% (Partner Inmob.)</option>
+                      <option value="uso_personal">Sin mandato (0%)</option>
+                      <option value="arriendo">Arriendo (3%)</option>
+                      <option value="venta">Venta (3%)</option>
                     </FormSelect>
                   </Campo>
                 </div>

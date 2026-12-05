@@ -82,7 +82,7 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
               socioId: sId,
               socioNombre: `Socio D${sId}`,
               socioUnidad: `Departamento ${sId}`,
-              tipoGestion: 'arriendo',
+              tipoGestion: g.tipoMandatoPartner === 'venta' ? 'venta' : 'arriendo',
               precioObjetivoUsd: Number(f.params?.costoDepto) || 75000,
               comisionPct: Number(g.comisionPartner) || 3,
               observacionesSocio: 'Habilitada con participación Partner Inmobiliaria (3%).',

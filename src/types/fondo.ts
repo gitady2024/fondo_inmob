@@ -41,6 +41,7 @@ export interface GastosConfigState {
   comisionGestion: number; // Porcentaje ej: 7
   comisionEscribania: number; // Porcentaje ej: 3
   comisionPartner?: number; // Porcentaje opcional 3% si elige Partner Inmobiliaria
+  tipoMandatoPartner?: 'uso_personal' | 'arriendo' | 'venta'; // Destino Partner elegido por unidad
   otrosGastos: number; // Monto fijo en $
 }
 

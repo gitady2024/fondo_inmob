@@ -48,7 +48,7 @@ function sincronizarMandatosDesdeFondos(DB) {
         socioNombre: socioUser?.nombre || `Socio D${socioId}`,
         socioUnidad: `Departamento ${socioId}`,
         socioEmail: socioUser?.email || '',
-        tipoGestion: 'arriendo',
+        tipoGestion: g.tipoMandatoPartner === 'venta' ? 'venta' : 'arriendo',
         precioObjetivoUsd: Number(fondo.params?.costoDepto) || 75000,
         moneda: 'USD',
         superficieM2: Number(fondo.datosTecnicos?.superficieTotalM2) || 0,
