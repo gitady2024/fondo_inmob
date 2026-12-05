@@ -16,8 +16,11 @@ function ensureHistorialNotificacionesDB(DB) {
   return DB;
 }
 
-function obtenerDestinatariosCambioCuenta(DB, usuarioEmail) {
+function obtenerDestinatariosCambioCuenta(DB, usuarioEmail, destinatariosExtra = []) {
   const actorEmail = String(usuarioEmail || '').trim().toLowerCase();
+  const extras = (Array.isArray(destinatariosExtra) ? destinatariosExtra : [])
+    .map((e) => String(e || '').trim().toLowerCase())
+    .filter(Boolean);
   const adminEmails = Array.from(
     new Set(
       [
@@ -30,7 +33,7 @@ function obtenerDestinatariosCambioCuenta(DB, usuarioEmail) {
   );
 
   const destinatarios = Array.from(
-    new Set([...(actorEmail ? [actorEmail] : []), ...adminEmails])
+    new Set([...(actorEmail ? [actorEmail] : []), ...extras, ...adminEmails])
   );
 
   return {
@@ -79,7 +82,8 @@ async function notificarCambioCuenta(DB, evento = {}, customSendMail) {
 
   const { actorEmail, adminEmails, destinatarios } = obtenerDestinatariosCambioCuenta(
     DB,
-    evento.usuarioEmail
+    evento.usuarioEmail,
+    evento.destinatariosExtra
   );
 
   if (destinatarios.length === 0) {

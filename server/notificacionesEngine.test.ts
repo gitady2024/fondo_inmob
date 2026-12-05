@@ -78,4 +78,30 @@ describe('notificacionesEngine - Notificación simultánea Usuario + Admin', () 
     expect(text).toContain('juan@socio.com');
     expect(text).toContain('Mandato de Alquiler (3%)');
   });
+
+  it('incluye destinatariosExtra (ej. Inmobiliaria + Socio + Admin) en asignaciones de mandato', async () => {
+    const DB: any = {
+      usuarios: [{ role: 'admin', email: 'admin@inverfondo.com', activo: true }]
+    };
+    const sendMock = vi.fn().mockResolvedValue({ messageId: 'ok-2' });
+
+    const res = await notificarCambioCuenta(
+      DB,
+      {
+        usuarioEmail: 'emprendigital2017@gmail.com',
+        usuarioNombre: 'Inmobiliaria San Juan',
+        usuarioRol: 'inmobiliaria',
+        destinatariosExtra: ['emprendigital2017@gmail.com', 'socio7@test.com'],
+        accion: 'Asignación de unidad Departamento 7',
+        detalle: 'Tipo: VENTA | Comisión Partner: 3%'
+      },
+      sendMock
+    );
+
+    expect(res.estadoEmail).toBe('enviado');
+    const mailArgs = sendMock.mock.calls[0][0];
+    expect(mailArgs.to).toContain('emprendigital2017@gmail.com');
+    expect(mailArgs.to).toContain('socio7@test.com');
+    expect(mailArgs.to).toContain('admin@inverfondo.com');
+  });
 });

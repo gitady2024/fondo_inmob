@@ -915,6 +915,21 @@ const server = http.createServer(async (req, res) => {
       const body = await parseJsonBody(req);
       const result = crearOSolicitarMandato(DB, body);
       saveDatabaseAtomic(DB);
+      if (result && result.id && result.estadoMandato !== 'cancelado_uso_personal' && body.corredorEmail) {
+        Promise.resolve()
+          .then(async () => {
+            await notificarCambioCuenta(DB, {
+              usuarioEmail: body.corredorEmail,
+              usuarioNombre: result.corredorNombre || body.corredorEmail,
+              usuarioRol: 'inmobiliaria',
+              destinatariosExtra: [result.corredorEmail, result.socioEmail].filter(Boolean),
+              accion: `Asignación de unidad ${result.socioUnidad} (${String(result.tipoGestion || 'arriendo').toUpperCase()})`,
+              detalle: `Proyecto: ${result.fondoNombre} | Unidad: ${result.socioUnidad} | Tipo: ${String(result.tipoGestion || 'arriendo').toUpperCase()} | Comisión Partner: ${result.comisionPct || 3}% | Partner: ${result.corredorNombre || result.corredorEmail}`
+            });
+            saveDatabaseAtomic(DB);
+          })
+          .catch(() => {});
+      }
       return sendJson(res, 201, result);
     }
 
@@ -1012,9 +1027,37 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/api/mandatos-inmobiliarios/') && method === 'PUT') {
       const mandatoId = decodeURIComponent(pathname.replace('/api/mandatos-inmobiliarios/', ''));
       const body = await parseJsonBody(req);
+      const prev = (DB.mandatosInmobiliarios || []).find((m) => m.id === mandatoId);
       const result = actualizarMandato(DB, mandatoId, body);
       if (result.error) return sendJson(res, 404, result);
       saveDatabaseAtomic(DB);
+
+      // Disparar automáticamente email a la Inmobiliaria (corredorEmail), al Admin y al Socio si corresponde
+      const partnerEmail = String(result.corredorEmail || prev?.corredorEmail || '').trim().toLowerCase();
+      Promise.resolve()
+        .then(async () => {
+          await notificarCambioCuenta(DB, {
+            usuarioEmail: partnerEmail || result.socioEmail || process.env.ADMIN_EMAIL || 'qdoblea@gmail.com',
+            usuarioNombre: result.corredorNombre || 'Administración Fiduciaria',
+            usuarioRol: partnerEmail ? 'inmobiliaria' : 'admin',
+            destinatariosExtra: [partnerEmail, result.socioEmail].filter(Boolean),
+            accion: partnerEmail
+              ? `Asignación / cambio en unidad ${result.socioUnidad} (${String(result.tipoGestion || 'arriendo').toUpperCase()})`
+              : `Actualización de mandato en unidad ${result.socioUnidad}`,
+            detalle: [
+              `Proyecto: ${result.fondoNombre}`,
+              `Unidad: ${result.socioUnidad} (Socio: ${result.socioNombre})`,
+              `Tipo de mandato: ${String(result.tipoGestion || 'arriendo').toUpperCase()}`,
+              `Estado comercial: ${String(result.estadoComercial || 'disponible').toUpperCase()}`,
+              `Valor objetivo: USD ${Number(result.precioObjetivoUsd || 0).toLocaleString('es-AR')}`,
+              `Comisión Partner: ${result.comisionPct || 3}%`,
+              `Partner asignado: ${result.corredorNombre ? `${result.corredorNombre} (${partnerEmail || 'sin email'})` : 'Sin Partner (disponible)'}`
+            ].join(' | ')
+          });
+          saveDatabaseAtomic(DB);
+        })
+        .catch(() => {});
+
       return sendJson(res, 200, result);
     }
 
