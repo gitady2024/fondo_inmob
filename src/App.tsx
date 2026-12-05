@@ -405,7 +405,8 @@ export const App: React.FC = () => {
 
   // Recarga la lista de fondos (usada por ObrasAdminModal tras crear/editar/borrar)
   const recargarFondos = async (preferredActiveId?: string) => {
-    const list = await getAllFondos();
+    const syncList = getStoredFondosSync();
+    const list = syncList.length > 0 ? syncList : await getAllFondos();
     setFondosList(list);
     const targetId = preferredActiveId || getStoredCurrentFondoId();
     if (targetId && list.some((f) => f.id === targetId)) {

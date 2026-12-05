@@ -510,44 +510,7 @@ export const saveFondo = async (
 
   const esSim = estadoPlan === 'simulacion' || esSimulacion({ nombre, estadoPlan, params });
 
-  // REGLA CRÍTICA: Las simulaciones NO se guardan en la base de datos Supabase
-  if (!esSim && client && isSupabaseConfigured()) {
-    try {
-      const { error: fondoError } = await client.from('fondos').upsert({
-        id,
-        nombre,
-        descripcion: descripcion || '',
-        costo_depto: params.costoDepto,
-        cantidad_deptos: params.cantidadDeptos,
-        cantidad_cuotas: params.cantidadCuotas,
-        valor_cuota_base: params.valorCuotaBase,
-        fecha_inicio: fechaCompleta,
-        modalidad_anticipo: params.modalidadAnticipo,
-        forma_pago_gastos: gastos.formaPagoGastos,
-        comision_gestion_pct: gastos.comisionGestion,
-        comision_escribania_pct: gastos.comisionEscribania,
-        otros_gastos: gastos.otrosGastos,
-        updated_at: updatedAt
-      });
-
-      if (fondoError) throw fondoError;
-
-      const sociosPayload = Array.from({ length: params.cantidadDeptos }, (_, i) => ({
-        fondo_id: id,
-        numero_socio: i + 1,
-        unidad_depto: `Depto ${i + 1}`,
-        anticipo_mes0: anticipos[i] || 0,
-        cuota_posesion_fijada: adjudicacionFijada[i + 1] || Math.round((params.cantidadCuotas / params.cantidadDeptos) * (i + 1)),
-        updated_at: updatedAt
-      }));
-
-      await client.from('socios').upsert(sociosPayload, { onConflict: 'fondo_id,numero_socio' });
-    } catch (err) {
-      console.warn('Error guardando en Supabase, guardando en LocalStorage:', err);
-    }
-  }
-
-  // Guardado en LocalStorage
+  // 1. Guardado INMEDIATO en memoria/LocalStorage para respuesta instantánea en UI
   let existingTecnicos: DatosTecnicosProyecto | undefined = undefined;
   let existingContrato: string | undefined = undefined;
   let existingAjustes: AjusteCuota[] | undefined = undefined;
@@ -609,11 +572,45 @@ export const saveFondo = async (
     localStorage.setItem(LOCAL_STORAGE_FONDOS_KEY, JSON.stringify(list));
     setStoredCurrentFondoId(id);
 
-    // Sincronizar en segundo plano con el Servidor Central AWS Lightsail si es una obra permanente
-    if (!esSimulacion(nuevoFondo)) {
+    // 2. Sincronizar en segundo plano (sin bloquear la UI) con Servidor Central y Supabase
+    if (!esSim) {
       try {
         apiSaveFondo(nuevoFondo).catch(() => {});
       } catch {}
+
+      if (client && isSupabaseConfigured()) {
+        Promise.resolve()
+          .then(async () => {
+            const { error: fondoError } = await client.from('fondos').upsert({
+              id,
+              nombre,
+              descripcion: descripcion || '',
+              costo_depto: params.costoDepto,
+              cantidad_deptos: params.cantidadDeptos,
+              cantidad_cuotas: params.cantidadCuotas,
+              valor_cuota_base: params.valorCuotaBase,
+              fecha_inicio: fechaCompleta,
+              modalidad_anticipo: params.modalidadAnticipo,
+              forma_pago_gastos: gastos.formaPagoGastos,
+              comision_gestion_pct: gastos.comisionGestion,
+              comision_escribania_pct: gastos.comisionEscribania,
+              otros_gastos: gastos.otrosGastos,
+              updated_at: updatedAt
+            });
+            if (fondoError) return;
+            const sociosPayload = Array.from({ length: params.cantidadDeptos }, (_, i) => ({
+              fondo_id: id,
+              numero_socio: i + 1,
+              unidad_depto: `Depto ${i + 1}`,
+              anticipo_mes0: anticipos[i] || 0,
+              cuota_posesion_fijada:
+                adjudicacionFijada[i + 1] || Math.round((params.cantidadCuotas / params.cantidadDeptos) * (i + 1)),
+              updated_at: updatedAt
+            }));
+            await client.from('socios').upsert(sociosPayload, { onConflict: 'fondo_id,numero_socio' });
+          })
+          .catch(() => {});
+      }
     }
   } catch (e) {
     console.error('Error al guardar en LocalStorage:', e);

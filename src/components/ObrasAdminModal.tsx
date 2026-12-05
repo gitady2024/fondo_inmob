@@ -764,7 +764,7 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
       setFeedback({ ok: true, msg: mode === 'new' ? 'Obra creada exitosamente.' : 'Cambios guardados correctamente.' });
       setTimeout(() => {
         onClose();
-      }, 700);
+      }, 200);
     } catch (err) {
       setFeedback({ ok: false, msg: 'Error al guardar. Intentá de nuevo.' });
     } finally {
