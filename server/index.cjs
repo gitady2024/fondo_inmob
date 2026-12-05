@@ -916,13 +916,14 @@ const server = http.createServer(async (req, res) => {
       const result = crearOSolicitarMandato(DB, body);
       saveDatabaseAtomic(DB);
       if (result && result.id && result.estadoMandato !== 'cancelado_uso_personal' && body.corredorEmail) {
+        const extraAdmins = Array.isArray(body.notificarAdminEmails) ? body.notificarAdminEmails : [];
         Promise.resolve()
           .then(async () => {
             await notificarCambioCuenta(DB, {
               usuarioEmail: body.corredorEmail,
               usuarioNombre: result.corredorNombre || body.corredorEmail,
               usuarioRol: 'inmobiliaria',
-              destinatariosExtra: [result.corredorEmail, result.socioEmail].filter(Boolean),
+              destinatariosExtra: [result.corredorEmail, result.socioEmail, ...extraAdmins].filter(Boolean),
               accion: `Asignación de unidad ${result.socioUnidad} (${String(result.tipoGestion || 'arriendo').toUpperCase()})`,
               detalle: `Proyecto: ${result.fondoNombre} | Unidad: ${result.socioUnidad} | Tipo: ${String(result.tipoGestion || 'arriendo').toUpperCase()} | Comisión Partner: ${result.comisionPct || 3}% | Partner: ${result.corredorNombre || result.corredorEmail}`
             });
@@ -1034,13 +1035,14 @@ const server = http.createServer(async (req, res) => {
 
       // Disparar automáticamente email a la Inmobiliaria (corredorEmail), al Admin y al Socio si corresponde
       const partnerEmail = String(result.corredorEmail || prev?.corredorEmail || '').trim().toLowerCase();
+      const extraAdmins = Array.isArray(body.notificarAdminEmails) ? body.notificarAdminEmails : [];
       Promise.resolve()
         .then(async () => {
           await notificarCambioCuenta(DB, {
             usuarioEmail: partnerEmail || result.socioEmail || process.env.ADMIN_EMAIL || 'qdoblea@gmail.com',
             usuarioNombre: result.corredorNombre || 'Administración Fiduciaria',
             usuarioRol: partnerEmail ? 'inmobiliaria' : 'admin',
-            destinatariosExtra: [partnerEmail, result.socioEmail].filter(Boolean),
+            destinatariosExtra: [partnerEmail, result.socioEmail, ...extraAdmins].filter(Boolean),
             accion: partnerEmail
               ? `Asignación / cambio en unidad ${result.socioUnidad} (${String(result.tipoGestion || 'arriendo').toUpperCase()})`
               : `Actualización de mandato en unidad ${result.socioUnidad}`,

@@ -12,7 +12,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { getStoredFondosSync, type FondoGuardado } from '../services/fondoService';
-import { getUsuariosRegistrados } from '../services/userService';
+import { getUsuariosRegistrados, STORAGE_ACTIVE_USER_KEY } from '../services/userService';
 import {
   type MandatoInmobiliario,
   apiGetMandatosInmobiliarios,
@@ -53,6 +53,25 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
     () => getUsuariosRegistrados().filter((u) => u.role === 'inmobiliaria'),
     []
   );
+
+  const getAdminEmailsLocales = useCallback((): string[] => {
+    const emails = new Set<string>();
+    try {
+      const rawActive = localStorage.getItem(STORAGE_ACTIVE_USER_KEY);
+      if (rawActive) {
+        const active = JSON.parse(rawActive);
+        if (active?.role === 'admin' && active?.email) {
+          emails.add(String(active.email).trim().toLowerCase());
+        }
+      }
+    } catch {}
+    for (const u of getUsuariosRegistrados()) {
+      if (u.role === 'admin' && u.activo !== false && u.email) {
+        emails.add(String(u.email).trim().toLowerCase());
+      }
+    }
+    return Array.from(emails);
+  }, []);
 
   const cargarMandatos = useCallback(async () => {
     setLoading(true);
@@ -136,7 +155,8 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
         corredorEmail: '',
         corredorNombre: '',
         elegidaPorPartner: false,
-      });
+        notificarAdminEmails: getAdminEmailsLocales(),
+      } as any);
       setGuardando(false);
       if (updated) {
         setMandatos((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
@@ -158,7 +178,8 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
       comisionPct: Number(comisionPct) || 3,
       estadoMandato: emailLimpio ? 'asignado' : 'pendiente_aprobacion',
       elegidaPorPartner: Boolean(emailLimpio),
-    });
+      notificarAdminEmails: getAdminEmailsLocales(),
+    } as any);
     setGuardando(false);
     if (!updated) {
       onShowToast?.('❌ No se pudieron guardar los cambios del mandato.');
@@ -191,7 +212,8 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
       corredorEmail: nuevoCorredorEmail.trim().toLowerCase(),
       corredorNombre: found?.nombre || '',
       observacionesSocio: 'Habilitada por Administración Fiduciaria.',
-    });
+      notificarAdminEmails: getAdminEmailsLocales(),
+    } as any);
     setGuardando(false);
     if (created) {
       await cargarMandatos();

@@ -1055,16 +1055,48 @@ export interface CambioCuentaNotificacion {
   accion: string;
   detalle?: string;
   isGuest?: boolean;
+  destinatariosExtra?: string[];
+}
+
+function getAdminEmailsFromLocalStorage(): string[] {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  const emails = new Set<string>();
+  try {
+    const rawActive = window.localStorage.getItem('fondo_inmobil_active_auth_user');
+    if (rawActive) {
+      const active = JSON.parse(rawActive);
+      if (active?.role === 'admin' && active?.email) {
+        emails.add(String(active.email).trim().toLowerCase());
+      }
+    }
+    const rawAccounts = window.localStorage.getItem('fondo_inmobil_user_accounts');
+    if (rawAccounts) {
+      const accounts = JSON.parse(rawAccounts);
+      if (Array.isArray(accounts)) {
+        for (const u of accounts) {
+          if (u?.role === 'admin' && u?.activo !== false && u?.email) {
+            emails.add(String(u.email).trim().toLowerCase());
+          }
+        }
+      }
+    }
+  } catch {}
+  return Array.from(emails);
 }
 
 export function apiNotificarCambioCuenta(evento: CambioCuentaNotificacion): void {
   if (evento.isGuest || !evento.usuarioEmail) return;
   try {
+    const localAdmins = getAdminEmailsFromLocalStorage();
+    const destinatariosExtra = Array.from(
+      new Set([...(evento.destinatariosExtra || []), ...localAdmins].filter(Boolean))
+    );
     fetchWithTimeout(`${API_BASE_URL}/api/notificaciones/cambio-cuenta`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...evento,
+        destinatariosExtra,
         fechaHora: new Date().toISOString()
       })
     }).catch(() => {});
