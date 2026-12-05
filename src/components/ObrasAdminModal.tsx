@@ -43,7 +43,7 @@ import type {
   AjusteCuota
 } from '../types/fondo';
 import { fmtMoneda, formatFecha } from '../utils/calculations';
-import { apiNotificarCambioCuenta } from '../services/apiClient';
+import { apiNotificarCambioCuenta, apiCrearMandatoInmobiliario } from '../services/apiClient';
 import { STORAGE_ACTIVE_USER_KEY } from '../services/userService';
 
 interface ObrasAdminModalProps {
@@ -763,6 +763,25 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
         onSelectActiveFondo?.(res.id);
       }
       await onProyectosChange(res.id);
+
+      // Sincronizar en segundo plano unidades con participación Partner (3%) para que Admin e Inmobiliaria las vean de inmediato
+      const gpu = editando.gastosPorUnidad || {};
+      for (const [socioIdStr, gUnidad] of Object.entries(gpu)) {
+        const sId = Number(socioIdStr);
+        if (sId && gUnidad && Number(gUnidad.comisionPartner || 0) > 0) {
+          apiCrearMandatoInmobiliario({
+            fondoId: res.id,
+            fondoNombre: editando.nombre!.trim(),
+            socioId: sId,
+            socioNombre: `Socio D${sId}`,
+            socioUnidad: `Departamento ${sId}`,
+            tipoGestion: 'arriendo',
+            precioObjetivoUsd: costoDeptoNum,
+            comisionPct: Number(gUnidad.comisionPartner) || 3,
+            observacionesSocio: 'Habilitada con participación Partner Inmobiliaria (3%).'
+          }).catch(() => {});
+        }
+      }
 
       try {
         const rawActive = localStorage.getItem(STORAGE_ACTIVE_USER_KEY);

@@ -14,8 +14,70 @@ function ensureInmobiliariaDB(DB) {
   return DB;
 }
 
-function listarMandatos(DB, filters = {}) {
+function sincronizarMandatosDesdeFondos(DB) {
   ensureInmobiliariaDB(DB);
+  if (!Array.isArray(DB.fondos)) return DB.mandatosInmobiliarios;
+
+  const now = new Date().toISOString();
+  for (const fondo of DB.fondos) {
+    if (!fondo || fondo.estadoPlan === 'simulacion') continue;
+    const gastosPorUnidad = fondo.gastosPorUnidad;
+    if (!gastosPorUnidad || typeof gastosPorUnidad !== 'object') continue;
+
+    for (const [socioIdKey, g] of Object.entries(gastosPorUnidad)) {
+      const socioId = Number(socioIdKey);
+      if (!socioId || !g || Number(g.comisionPartner || 0) <= 0) continue;
+
+      const yaExiste = DB.mandatosInmobiliarios.some(
+        (m) =>
+          m.fondoId === fondo.id &&
+          Number(m.socioId) === socioId &&
+          m.estadoMandato !== 'cancelado_uso_personal'
+      );
+      if (yaExiste) continue;
+
+      const socioUser = Array.isArray(DB.usuarios)
+        ? DB.usuarios.find((u) => u.role === 'socio' && Number(u.socioId) === socioId)
+        : null;
+
+      DB.mandatosInmobiliarios.unshift({
+        id: `mand-${crypto.randomBytes(4).toString('hex')}`,
+        fondoId: fondo.id,
+        fondoNombre: fondo.nombre || 'Proyecto Fiduciario',
+        socioId,
+        socioNombre: socioUser?.nombre || `Socio D${socioId}`,
+        socioUnidad: `Departamento ${socioId}`,
+        socioEmail: socioUser?.email || '',
+        tipoGestion: 'arriendo',
+        precioObjetivoUsd: Number(fondo.params?.costoDepto) || 75000,
+        moneda: 'USD',
+        superficieM2: Number(fondo.datosTecnicos?.superficieTotalM2) || 0,
+        pisoLetra: `Unidad D${socioId}`,
+        avancePct: 30,
+        observacionesSocio: 'Habilitada con participación de Partner Inmobiliaria (3%).',
+        estadoMandato: 'pendiente_aprobacion',
+        estadoComercial: 'disponible',
+        corredorId: '',
+        corredorNombre: '',
+        corredorEmail: '',
+        corredorWhatsapp: '',
+        corredorTelefono: '',
+        corredorInmobiliaria: '',
+        corredorMatricula: '',
+        comisionPct: Number(g.comisionPartner) || 3,
+        elegidaPorPartner: false,
+        observacionesCorredor: '',
+        interesados: [],
+        creadoEn: now,
+        actualizadoEn: now,
+      });
+    }
+  }
+  return DB.mandatosInmobiliarios;
+}
+
+function listarMandatos(DB, filters = {}) {
+  sincronizarMandatosDesdeFondos(DB);
   let list = [...DB.mandatosInmobiliarios];
   if (filters.fondoId) {
     list = list.filter((m) => m.fondoId === filters.fondoId);
@@ -134,6 +196,10 @@ function actualizarMandato(DB, mandatoId, updates = {}) {
     if (next.estadoComercial === 'pendiente') {
       next.estadoComercial = 'disponible';
     }
+  } else if (updates.corredorEmail === '' && !updates.estadoMandato) {
+    // Admin liberó la unidad para que quede disponible para cualquier Partner
+    next.estadoMandato = 'pendiente_aprobacion';
+    next.elegidaPorPartner = false;
   }
 
   DB.mandatosInmobiliarios[idx] = next;
@@ -197,6 +263,7 @@ function registrarInteresadoMandato(DB, mandatoId, interesado = {}) {
 
 module.exports = {
   ensureInmobiliariaDB,
+  sincronizarMandatosDesdeFondos,
   listarMandatos,
   crearOSolicitarMandato,
   actualizarMandato,

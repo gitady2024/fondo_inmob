@@ -104,4 +104,30 @@ describe('inmobiliariaEngine - Mandatos de Arriendo y Venta', () => {
     // Sí figura en la cartera del Partner que la eligió
     expect(listarMandatos(DB, { corredorEmail: 'partner@sanjuan.com' }).length).toBe(1);
   });
+
+  it('sincroniza automáticamente unidades con comisionPartner > 0 desde gastosPorUnidad de las obras', () => {
+    const DB: any = {
+      fondos: [
+        {
+          id: 'obra-1',
+          nombre: 'Family Homes La Lucía',
+          estadoPlan: 'activo',
+          params: { costoDepto: 75000 },
+          gastosPorUnidad: {
+            2: { comisionPartner: 3, formaPagoGastos: 'final' },
+            5: { comisionPartner: 0, formaPagoGastos: 'final' }
+          }
+        }
+      ],
+      usuarios: [
+        { role: 'socio', socioId: 2, nombre: 'Socio Dos', email: 'socio2@test.com' }
+      ]
+    };
+
+    const disponibles = listarMandatos(DB, { disponiblesParaPartner: true });
+    expect(disponibles.length).toBe(1);
+    expect(disponibles[0].socioId).toBe(2);
+    expect(disponibles[0].comisionPct).toBe(3);
+    expect(disponibles[0].socioUnidad).toBe('Departamento 2');
+  });
 });

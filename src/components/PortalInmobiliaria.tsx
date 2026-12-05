@@ -20,11 +20,13 @@ import type { UserProfile } from '../types/auth';
 import {
   type MandatoInmobiliario,
   apiGetMandatosInmobiliarios,
+  apiCrearMandatoInmobiliario,
   apiActualizarMandatoInmobiliario,
   apiElegirUnidadPartner,
   apiRegistrarInteresadoMandato,
   apiNotificarCambioCuenta,
 } from '../services/apiClient';
+import { getStoredFondosSync } from '../services/fondoService';
 
 interface PortalInmobiliariaProps {
   user: UserProfile;
@@ -108,10 +110,48 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
 
   const cargarCartera = useCallback(async () => {
     setLoading(true);
-    const [dataCartera, dataDisponibles] = await Promise.all([
+    let [dataCartera, dataDisponibles] = await Promise.all([
       apiGetMandatosInmobiliarios(user.email ? { corredorEmail: user.email } : undefined),
       apiGetMandatosInmobiliarios({ disponiblesParaPartner: true }),
     ]);
+
+    // Sincronizar unidades que tengan comisionPartner > 0 en gastosPorUnidad
+    const fondosLocales = getStoredFondosSync();
+    const existentes = [...(dataCartera || []), ...(dataDisponibles || [])];
+    const faltantes: Array<Promise<MandatoInmobiliario | null>> = [];
+    for (const f of fondosLocales) {
+      const gpu = f.gastosPorUnidad || {};
+      for (const [socioIdStr, g] of Object.entries(gpu)) {
+        const sId = Number(socioIdStr);
+        if (!sId || !g || Number(g.comisionPartner || 0) <= 0) continue;
+        const yaExiste = existentes.some(
+          (m) => m.fondoId === f.id && Number(m.socioId) === sId && m.estadoMandato !== 'cancelado_uso_personal'
+        );
+        if (!yaExiste) {
+          faltantes.push(
+            apiCrearMandatoInmobiliario({
+              fondoId: f.id,
+              fondoNombre: f.nombre,
+              socioId: sId,
+              socioNombre: `Socio D${sId}`,
+              socioUnidad: `Departamento ${sId}`,
+              tipoGestion: 'arriendo',
+              precioObjetivoUsd: Number(f.params?.costoDepto) || 75000,
+              comisionPct: Number(g.comisionPartner) || 3,
+              observacionesSocio: 'Habilitada con participación Partner Inmobiliaria (3%).',
+            })
+          );
+        }
+      }
+    }
+    if (faltantes.length > 0) {
+      await Promise.all(faltantes);
+      [dataCartera, dataDisponibles] = await Promise.all([
+        apiGetMandatosInmobiliarios(user.email ? { corredorEmail: user.email } : undefined),
+        apiGetMandatosInmobiliarios({ disponiblesParaPartner: true }),
+      ]);
+    }
+
     if (dataCartera) setMandatos(dataCartera);
     if (dataDisponibles) setDisponibles(dataDisponibles);
     setLoading(false);

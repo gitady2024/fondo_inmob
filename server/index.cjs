@@ -32,6 +32,7 @@ const {
   despacharWebhookCampana
 } = require('./marketingEngine.cjs');
 const {
+  sincronizarMandatosDesdeFondos,
   listarMandatos,
   crearOSolicitarMandato,
   actualizarMandato,
@@ -902,7 +903,11 @@ const server = http.createServer(async (req, res) => {
       const socioId = url.searchParams.get('socioId') || undefined;
       const corredorEmail = url.searchParams.get('corredorEmail') || undefined;
       const disponiblesParaPartner = url.searchParams.get('disponiblesParaPartner') === 'true';
+      const prevLen = Array.isArray(DB.mandatosInmobiliarios) ? DB.mandatosInmobiliarios.length : 0;
       const list = listarMandatos(DB, { fondoId, socioId, corredorEmail, disponiblesParaPartner });
+      if ((DB.mandatosInmobiliarios?.length || 0) !== prevLen) {
+        saveDatabaseAtomic(DB);
+      }
       return sendJson(res, 200, list);
     }
 
