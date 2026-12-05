@@ -38,6 +38,7 @@ const {
   elegirUnidadPorPartner,
   registrarInteresadoMandato
 } = require('./inmobiliariaEngine.cjs');
+const { notificarCambioCuenta } = require('./notificacionesEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -1010,6 +1011,21 @@ const server = http.createServer(async (req, res) => {
       if (result.error) return sendJson(res, 404, result);
       saveDatabaseAtomic(DB);
       return sendJson(res, 200, result);
+    }
+
+    // -----------------------------------------------------------------------
+    // NOTIFICACIONES AUTOMÁTICAS POR CAMBIO EN CUENTA (USUARIO + ADMIN)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/notificaciones/cambio-cuenta' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      // Despacho en segundo plano para mantener guardado instantáneo
+      Promise.resolve()
+        .then(async () => {
+          await notificarCambioCuenta(DB, body);
+          saveDatabaseAtomic(DB);
+        })
+        .catch(() => {});
+      return sendJson(res, 202, { ok: true, queued: true });
     }
 
     // -----------------------------------------------------------------------

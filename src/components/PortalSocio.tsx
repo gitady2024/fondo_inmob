@@ -34,6 +34,7 @@ import {
   type ReciboProvisorioRegistro,
   apiGetMandatosInmobiliarios,
   apiCrearMandatoInmobiliario,
+  apiNotificarCambioCuenta,
   type MandatoInmobiliario,
 } from '../services/apiClient';
 import { trackMarketingFunnelEvent } from '../services/marketingAttribution';
@@ -1363,6 +1364,14 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                           setGuardandoDestino(false);
                           if (res) {
                             setMandatoActual(res);
+                            apiNotificarCambioCuenta({
+                              usuarioEmail: user.email || '',
+                              usuarioNombre: infoNombre.nombreVisible,
+                              usuarioRol: user.role,
+                              isGuest: user.isGuest,
+                              accion: `Solicitud de mandato inmobiliario (${destinoTipo.toUpperCase()})`,
+                              detalle: `Proyecto: ${currentFondo.nombre} | Unidad: Departamento ${socioId} | Tipo: ${destinoTipo} | Valor objetivo: USD ${destinoPrecioUsd} | Comisión Partner: 3%`
+                            });
                             showToast('✅ Solicitud de gestión inmobiliaria enviada a Administración.');
                           }
                         }}
@@ -1387,6 +1396,14 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                       });
                       setGuardandoDestino(false);
                       setMandatoActual(null);
+                      apiNotificarCambioCuenta({
+                        usuarioEmail: user.email || '',
+                        usuarioNombre: infoNombre.nombreVisible,
+                        usuarioRol: user.role,
+                        isGuest: user.isGuest,
+                        accion: 'Cambio de destino a Uso Personal',
+                        detalle: `Proyecto: ${currentFondo.nombre} | Unidad: Departamento ${socioId} | Mandato inmobiliario cancelado para uso personal.`
+                      });
                       showToast('🏠 Tu unidad volvió a destino de Uso Personal.');
                     }}
                     className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"

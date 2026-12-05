@@ -23,6 +23,7 @@ import {
   apiActualizarMandatoInmobiliario,
   apiElegirUnidadPartner,
   apiRegistrarInteresadoMandato,
+  apiNotificarCambioCuenta,
 } from '../services/apiClient';
 
 interface PortalInmobiliariaProps {
@@ -174,6 +175,14 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
       setIntNombre('');
       setIntTelefono('');
       setIntComentario('');
+      apiNotificarCambioCuenta({
+        usuarioEmail: user.email,
+        usuarioNombre: user.nombre,
+        usuarioRol: user.role,
+        isGuest: user.isGuest,
+        accion: 'Registro de interesado en unidad',
+        detalle: `Unidad: ${updated.socioUnidad} (${updated.fondoNombre}) | Interesado: ${intNombre.trim()} (${intTelefono.trim() || 'Sin tel.'})`
+      });
       onShowToast?.('✅ Interesado registrado en la unidad.');
     }
   };
@@ -464,6 +473,14 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
                     });
                     if (updated) {
                       setMandatos((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                      apiNotificarCambioCuenta({
+                        usuarioEmail: user.email,
+                        usuarioNombre: user.nombre,
+                        usuarioRol: user.role,
+                        isGuest: user.isGuest,
+                        accion: 'Actualización de estado comercial de unidad',
+                        detalle: `Unidad: ${updated.socioUnidad} (${updated.fondoNombre}) | Nuevo estado: ${updated.estadoComercial.toUpperCase()}`
+                      });
                       onShowToast?.(`Estado actualizado a ${updated.estadoComercial.toUpperCase()}.`);
                     }
                   }}

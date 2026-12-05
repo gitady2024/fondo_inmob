@@ -1,5 +1,5 @@
 import type { UserProfile, UserRole } from '../types/auth';
-import { apiGetUsers, apiUpdateUser, apiDeleteUser } from './apiClient';
+import { apiGetUsers, apiUpdateUser, apiDeleteUser, apiNotificarCambioCuenta } from './apiClient';
 
 export interface UsuarioCuenta {
   id: string;
@@ -258,6 +258,16 @@ export const guardarUsuario = (
       apiUpdateUser(usuarioGuardado.id, usuarioGuardado).catch(() => {});
     } catch {}
 
+    apiNotificarCambioCuenta({
+      usuarioEmail: usuarioGuardado.email,
+      usuarioNombre: usuarioGuardado.nombre,
+      usuarioRol: usuarioGuardado.role,
+      accion: index >= 0 ? 'Actualización de datos de cuenta' : 'Alta de nueva cuenta activa',
+      detalle: `Nombre: ${usuarioGuardado.nombre} | Rol: ${usuarioGuardado.role}${
+        usuarioGuardado.socioId ? ` | Unidad D${usuarioGuardado.socioId}` : ''
+      }${usuarioGuardado.estadoSocio ? ` | Estado socio: ${usuarioGuardado.estadoSocio}` : ''}`
+    });
+
     return { success: true, usuario: usuarioGuardado };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Error al persistir usuario en el sistema.' };
@@ -330,6 +340,14 @@ export const alternarEstadoUsuario = (idOrEmail: string): { success: boolean; nu
       localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(accounts));
     }
 
+    apiNotificarCambioCuenta({
+      usuarioEmail: accounts[index].email,
+      usuarioNombre: accounts[index].nombre,
+      usuarioRol: accounts[index].role,
+      accion: nuevoEstado ? 'Activación de cuenta' : 'Desactivación de cuenta',
+      detalle: `La cuenta ${accounts[index].email} quedó en estado: ${nuevoEstado ? 'ACTIVA' : 'INACTIVA'}`
+    });
+
     return { success: true, nuevoEstado };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Error al actualizar estado.' };
@@ -362,6 +380,14 @@ export const restablecerPassword = (idOrEmail: string, nuevoPass: string): { suc
     if (typeof window !== 'undefined') {
       localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(accounts));
     }
+
+    apiNotificarCambioCuenta({
+      usuarioEmail: accounts[index].email,
+      usuarioNombre: accounts[index].nombre,
+      usuarioRol: accounts[index].role,
+      accion: 'Cambio de contraseña',
+      detalle: `Se actualizó la contraseña de acceso para ${accounts[index].email}.`
+    });
 
     return { success: true };
   } catch (err: any) {
@@ -692,6 +718,14 @@ export const enviarSolicitudSocio = (
       } catch {}
     }
   }
+
+  apiNotificarCambioCuenta({
+    usuarioEmail: actualizado.email,
+    usuarioNombre: actualizado.nombre,
+    usuarioRol: actualizado.role,
+    accion: 'Envío / actualización de requisitos fiduciarios de socio',
+    detalle: `DNI: ${actualizado.dni} | Domicilio: ${actualizado.domicilio} | Garantía: ${actualizado.garantiaTipo} | Anticipo informado: USD ${actualizado.pagoInicialMonto || 0}`
+  });
 
   return { success: true, usuario: actualizado };
 };

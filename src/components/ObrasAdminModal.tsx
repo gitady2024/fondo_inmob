@@ -43,6 +43,8 @@ import type {
   AjusteCuota
 } from '../types/fondo';
 import { fmtMoneda, formatFecha } from '../utils/calculations';
+import { apiNotificarCambioCuenta } from '../services/apiClient';
+import { STORAGE_ACTIVE_USER_KEY } from '../services/userService';
 
 interface ObrasAdminModalProps {
   isOpen: boolean;
@@ -761,6 +763,22 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
         onSelectActiveFondo?.(res.id);
       }
       await onProyectosChange(res.id);
+
+      try {
+        const rawActive = localStorage.getItem(STORAGE_ACTIVE_USER_KEY);
+        const activeUser = rawActive ? JSON.parse(rawActive) : null;
+        if (activeUser?.email) {
+          apiNotificarCambioCuenta({
+            usuarioEmail: activeUser.email,
+            usuarioNombre: activeUser.nombre || 'Administrador',
+            usuarioRol: activeUser.role || 'admin',
+            isGuest: activeUser.isGuest,
+            accion: mode === 'new' ? 'Creación de Obra en Marcha' : 'Edición de Obra y Gastos',
+            detalle: `Obra: ${editando.nombre!.trim()} | Valor Unidad: USD ${costoDeptoNum} | Cuotas: ${cantidadCuotasNum} | Unidades con gastos personalizados: ${Object.keys(editando.gastosPorUnidad || {}).length}`
+          });
+        }
+      } catch {}
+
       setFeedback({ ok: true, msg: mode === 'new' ? 'Obra creada exitosamente.' : 'Cambios guardados correctamente.' });
       setTimeout(() => {
         onClose();

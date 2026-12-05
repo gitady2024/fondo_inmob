@@ -1047,3 +1047,28 @@ export async function apiRegistrarInteresadoMandato(
     return null;
   }
 }
+
+export interface CambioCuentaNotificacion {
+  usuarioEmail: string;
+  usuarioNombre: string;
+  usuarioRol: string;
+  accion: string;
+  detalle?: string;
+  isGuest?: boolean;
+}
+
+export function apiNotificarCambioCuenta(evento: CambioCuentaNotificacion): void {
+  if (evento.isGuest || !evento.usuarioEmail) return;
+  try {
+    fetchWithTimeout(`${API_BASE_URL}/api/notificaciones/cambio-cuenta`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...evento,
+        fechaHora: new Date().toISOString()
+      })
+    }).catch(() => {});
+  } catch {
+    // Silencioso para no bloquear la UI
+  }
+}
