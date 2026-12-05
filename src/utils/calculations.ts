@@ -29,6 +29,19 @@ export const formatFecha = (
   };
 };
 
+export const resolverGastosUnidad = (
+  gastosBase: GastosConfigState,
+  gastosPorUnidad?: Record<number, Partial<GastosConfigState>>,
+  socioId?: number
+): GastosConfigState => {
+  const override = socioId !== undefined ? gastosPorUnidad?.[socioId] : undefined;
+  if (!override) return gastosBase;
+  return {
+    ...gastosBase,
+    ...override
+  };
+};
+
 export const calcularGastos = (costoDepto: number, gastos: GastosConfigState, cuotasTotales: number) => {
   const montoGestion = costoDepto * (gastos.comisionGestion / 100);
   const montoEscribania = costoDepto * (gastos.comisionEscribania / 100);

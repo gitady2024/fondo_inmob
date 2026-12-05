@@ -51,6 +51,7 @@ export interface FondoGuardado {
   estadoPlan?: EstadoPlanFondo;
   params: ParametrosFondoState;
   gastos: GastosConfigState;
+  gastosPorUnidad?: Record<number, Partial<GastosConfigState>>;
   anticipos: number[];
   adjudicacionFijada: Record<number, number>;
   cesion: CesionConfigState;
@@ -332,6 +333,7 @@ export const getAllFondos = async (): Promise<FondoGuardado[]> => {
                     estadoPlan: 'activo' as EstadoPlanFondo,
                     params: local.params || sf.params,
                     gastos: local.gastos || sf.gastos,
+                    gastosPorUnidad: local.gastosPorUnidad || sf.gastosPorUnidad,
                     anticipos: (local.anticipos && local.anticipos.length > 0) ? local.anticipos : sf.anticipos,
                     adjudicacionFijada: local.adjudicacionFijada || sf.adjudicacionFijada,
                     datosTecnicos: local.datosTecnicos || sf.datosTecnicos,
@@ -498,7 +500,8 @@ export const saveFondo = async (
   ajustes?: AjusteCuota[],
   estadoPlan?: EstadoPlanFondo,
   fotos?: FotoAvance[],
-  datosNegocio?: DatosNegocioProyecto
+  datosNegocio?: DatosNegocioProyecto,
+  gastosPorUnidad?: Record<number, Partial<GastosConfigState>>
 ): Promise<{ id: string; guardadoEn: 'supabase' | 'local' }> => {
   const client = getSupabaseClient();
   const id = existenteId || (typeof crypto !== 'undefined' ? crypto.randomUUID() : String(Date.now()));
@@ -551,6 +554,7 @@ export const saveFondo = async (
   let existingEstadoPlan: EstadoPlanFondo | undefined = undefined;
   let existingFotos: FotoAvance[] | undefined = undefined;
   let existingNegocio: DatosNegocioProyecto | undefined = undefined;
+  let existingGastosPorUnidad: Record<number, Partial<GastosConfigState>> | undefined = undefined;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_FONDOS_KEY);
     if (raw) {
@@ -562,6 +566,7 @@ export const saveFondo = async (
       if (match?.estadoPlan) existingEstadoPlan = match.estadoPlan;
       if (match?.fotos) existingFotos = match.fotos;
       if (match?.datosNegocio) existingNegocio = match.datosNegocio;
+      if (match?.gastosPorUnidad) existingGastosPorUnidad = match.gastosPorUnidad;
     }
   } catch {}
 
@@ -588,7 +593,8 @@ export const saveFondo = async (
       : (existingTecnicos || DATOS_TECNICOS_DEFAULT),
     contratoPersonalizado: contratoPersonalizado !== undefined ? contratoPersonalizado : existingContrato,
     fotos: fotos !== undefined ? fotos : (existingFotos || FOTOS_OBRA_PREDETERMINADAS),
-    datosNegocio: datosNegocio !== undefined ? datosNegocio : existingNegocio
+    datosNegocio: datosNegocio !== undefined ? datosNegocio : existingNegocio,
+    gastosPorUnidad: gastosPorUnidad !== undefined ? gastosPorUnidad : existingGastosPorUnidad
   };
 
   try {

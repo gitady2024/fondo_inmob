@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   calcularFlujoIndividual,
   calcularGastos,
-  calcularLiquidacionCesion
+  calcularLiquidacionCesion,
+  resolverGastosUnidad
 } from './calculations';
 import type { AjusteCuota } from '../types/fondo';
 
@@ -323,5 +324,41 @@ describe('Motor Financiero: Pruebas de Fiabilidad y Ajustes de Cuota', () => {
     expect(res.flujo[5].capital).toBeCloseTo(1000 * factorEsperado, 2);
     expect(res.flujo[5].porcentajeAjuste).toBe(8);
     expect(res.flujo[47].saldoRemanente).toBeCloseTo(0, 2);
+  });
+
+  it('Test 11 (Gastos personalizados por unidad y comisión 3% Partner Inmobiliaria)', () => {
+    const gastosBase = {
+      formaPagoGastos: 'final' as const,
+      comisionGestion: 7,
+      comisionEscribania: 3,
+      otrosGastos: 500
+    };
+    const gastosPorUnidad = {
+      2: {
+        formaPagoGastos: 'prorrateado' as const,
+        comisionGestion: 5,
+        comisionPartner: 3,
+        otrosGastos: 300
+      }
+    };
+
+    // Unidad 1 usa gastos generales de la obra
+    const gU1 = resolverGastosUnidad(gastosBase, gastosPorUnidad, 1);
+    expect(gU1.comisionGestion).toBe(7);
+    expect(gU1.formaPagoGastos).toBe('final');
+
+    // Unidad 2 usa su configuración personalizada + 3% Partner
+    const gU2 = resolverGastosUnidad(gastosBase, gastosPorUnidad, 2);
+    expect(gU2.comisionGestion).toBe(5);
+    expect(gU2.comisionEscribania).toBe(3);
+    expect(gU2.comisionPartner).toBe(3);
+    expect(gU2.formaPagoGastos).toBe('prorrateado');
+
+    const calcU2 = calcularGastos(75000, gU2, 36);
+    // 5% (3750) + 3% (2250) + 3% Partner (2250) + 300 = 8550
+    expect(calcU2.montoPartner).toBeCloseTo(2250, 2);
+    expect(calcU2.gastosTotales).toBeCloseTo(8550, 2);
+    expect(calcU2.recargoGastosPorCuota).toBeCloseTo(8550 / 36, 2);
+    expect(calcU2.pagoFinalGastos).toBe(0);
   });
 });

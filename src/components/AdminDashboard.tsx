@@ -375,7 +375,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         currentFondo.contratoPersonalizado,
         currentFondo.ajustes,
         'activo', // Asegurar que sea una Obra en Marcha Activa
-        currentFondo.fotos
+        currentFondo.fotos,
+        currentFondo.datosNegocio,
+        currentFondo.gastosPorUnidad
       );
 
       // 2. Crear las cuotas y estructura en Supabase (si está configurado)

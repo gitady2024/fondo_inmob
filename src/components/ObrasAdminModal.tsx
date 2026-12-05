@@ -155,6 +155,7 @@ const formVacio = (): Partial<FondoGuardado> => ({
     comisionEscribania: 3,
     otrosGastos: 500
   },
+  gastosPorUnidad: {},
   anticipos: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   adjudicacionFijada: {},
   cesion: {
@@ -203,6 +204,7 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
   const [editandoId, setEditandoId] = useState<string | undefined>(undefined);
   const [deletingId, setDeletingId] = useState<string | undefined>(undefined);
   const [guardando, setGuardando] = useState(false);
+  const [unidadGastoEditando, setUnidadGastoEditando] = useState<number>(1);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [seccionAbierta, setSeccionAbierta] = useState<SeccionAbierta>('basico');
   const [anticipoUniforme, setAnticipoUniforme] = useState<string>('');
@@ -553,6 +555,7 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
         comisionEscribania: p.gastos?.comisionEscribania ?? 3,
         otrosGastos: p.gastos?.otrosGastos ?? 500
       },
+      gastosPorUnidad: p.gastosPorUnidad ? { ...p.gastosPorUnidad } : {},
       datosTecnicos: p.datosTecnicos || { ...DATOS_TECNICOS_DEFAULT },
       fotos: p.fotos && p.fotos.length > 0 ? [...p.fotos] : [...FOTOS_OBRA_PREDETERMINADAS],
       anticipos: p.anticipos && p.anticipos.length > 0
@@ -748,7 +751,9 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
         editando.contratoPersonalizado,
         editando.ajustes || [],
         editando.estadoPlan as EstadoPlanFondo,
-        (editando.fotos || []).slice(0, 4)
+        (editando.fotos || []).slice(0, 4),
+        editando.datosNegocio,
+        editando.gastosPorUnidad || {}
       );
 
       // Si la obra editada/creada está activa o es la que estaba activa, actualizarla como obra activa en todo el proyecto
@@ -1772,6 +1777,143 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
               />
             </Campo>
           </div>
+
+          {/* Personalización opcional de gastos por cada unidad (D1..Dn) */}
+          {(() => {
+            const totalUnidades = Number(editando.params?.cantidadDeptos) || 10;
+            const mapUnidades = editando.gastosPorUnidad || {};
+            const overrideActual = mapUnidades[unidadGastoEditando];
+            const tieneOverride = Boolean(overrideActual);
+            const gUnidad = {
+              formaPagoGastos: overrideActual?.formaPagoGastos || g.formaPagoGastos,
+              comisionGestion: overrideActual?.comisionGestion ?? g.comisionGestion,
+              comisionEscribania: overrideActual?.comisionEscribania ?? g.comisionEscribania,
+              otrosGastos: overrideActual?.otrosGastos ?? g.otrosGastos,
+              comisionPartner: overrideActual?.comisionPartner ?? 0
+            };
+            const setGastoUnidad = (campo: keyof GastosConfigState, valor: any) => {
+              setEditando((prev) => ({
+                ...prev,
+                gastosPorUnidad: {
+                  ...(prev.gastosPorUnidad || {}),
+                  [unidadGastoEditando]: {
+                    ...(prev.gastosPorUnidad?.[unidadGastoEditando] || {}),
+                    [campo]: valor
+                  }
+                }
+              }));
+            };
+            const resetUnidad = () => {
+              setEditando((prev) => {
+                const nextMap = { ...(prev.gastosPorUnidad || {}) };
+                delete nextMap[unidadGastoEditando];
+                return { ...prev, gastosPorUnidad: nextMap };
+              });
+            };
+            const cantPersonalizadas = Object.keys(mapUnidades).length;
+
+            return (
+              <div className="mt-4 pt-4 border-t border-slate-800 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-cyan-300">
+                        Personalizar Gastos por Unidad (D1..D{totalUnidades})
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-semibold">
+                        {cantPersonalizadas} {cantPersonalizadas === 1 ? 'unidad personalizada' : 'unidades personalizadas'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Elegí una unidad específica para asignarle gastos propios, o dejala usando los valores generales de la obra.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={unidadGastoEditando}
+                      onChange={(e) => setUnidadGastoEditando(Number(e.target.value))}
+                      className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white outline-none focus:border-cyan-500"
+                    >
+                      {Array.from({ length: totalUnidades }, (_, idx) => idx + 1).map((num) => (
+                        <option key={num} value={num}>
+                          Unidad D{num} {mapUnidades[num] ? '★ Personalizada' : '(General)'}
+                        </option>
+                      ))}
+                    </select>
+                    {tieneOverride && isAdmin && (
+                      <button
+                        type="button"
+                        onClick={resetUnidad}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        Restablecer
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className={`grid grid-cols-2 sm:grid-cols-5 gap-2.5 p-3 rounded-2xl border ${
+                  tieneOverride ? 'bg-cyan-950/20 border-cyan-500/40' : 'bg-slate-950/50 border-slate-800/80'
+                }`}>
+                  <Campo label={`Pago D${unidadGastoEditando}`}>
+                    <FormSelect
+                      disabled={!isAdmin}
+                      value={gUnidad.formaPagoGastos}
+                      onChange={(e) => setGastoUnidad('formaPagoGastos', e.target.value as FormaPagoGastos)}
+                    >
+                      <option value="final">Al Final (Posesión)</option>
+                      <option value="prorrateado">Prorrateado</option>
+                      <option value="primer_cuota">1era Cuota</option>
+                    </FormSelect>
+                  </Campo>
+                  <Campo label="Gestión (%)">
+                    <FormInput
+                      type="number"
+                      min={0}
+                      max={20}
+                      step={0.5}
+                      disabled={!isAdmin}
+                      value={gUnidad.comisionGestion}
+                      onChange={(e) => setGastoUnidad('comisionGestion', e.target.value === '' ? 0 : Number(e.target.value))}
+                    />
+                  </Campo>
+                  <Campo label="Escribanía (%)">
+                    <FormInput
+                      type="number"
+                      min={0}
+                      max={10}
+                      step={0.5}
+                      disabled={!isAdmin}
+                      value={gUnidad.comisionEscribania}
+                      onChange={(e) => setGastoUnidad('comisionEscribania', e.target.value === '' ? 0 : Number(e.target.value))}
+                    />
+                  </Campo>
+                  <Campo label="Otros (USD)">
+                    <FormInput
+                      type="number"
+                      min={0}
+                      max={10000}
+                      step={50}
+                      disabled={!isAdmin}
+                      value={gUnidad.otrosGastos}
+                      onChange={(e) => setGastoUnidad('otrosGastos', e.target.value === '' ? 0 : Number(e.target.value))}
+                    />
+                  </Campo>
+                  <Campo label="Partner (%)">
+                    <FormSelect
+                      disabled={!isAdmin}
+                      value={gUnidad.comisionPartner || 0}
+                      onChange={(e) => setGastoUnidad('comisionPartner', Number(e.target.value))}
+                    >
+                      <option value={0}>0% (Sin mandato)</option>
+                      <option value={3}>3% (Partner Inmob.)</option>
+                    </FormSelect>
+                  </Campo>
+                </div>
+              </div>
+            );
+          })()}
         </FormSeccion>
 
         {/* ── 8. SECCIÓN: AJUSTES POR MAYORES COSTOS E INFLACIÓN CAC ───────── */}

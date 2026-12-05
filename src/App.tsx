@@ -10,7 +10,7 @@ import type {
 } from './types/fondo';
 import type { UserProfile, UserRole } from './types/auth';
 import { ADMIN_USER, TECNICO_USER, GUEST_SOCIO_USER } from './types/auth';
-import { calcularGastos, calcularFlujoIndividual } from './utils/calculations';
+import { calcularGastos, calcularFlujoIndividual, resolverGastosUnidad } from './utils/calculations';
 import {
   getAllFondos,
   saveFondo,
@@ -795,16 +795,23 @@ export const App: React.FC = () => {
         estrategia: currentFondo.adelanto.estrategia
       };
 
+      const gastosUnidad = resolverGastosUnidad(currentFondo.gastos, currentFondo.gastosPorUnidad, i);
+      const gastosUnidadCalc = calcularGastos(
+        currentFondo.params.costoDepto,
+        gastosUnidad,
+        currentFondo.params.cantidadCuotas
+      );
+
       const flujoCalculado = calcularFlujoIndividual(
         i,
         currentFondo.params.costoDepto,
         ant,
         currentFondo.params.cantidadCuotas,
         currentFondo.params.modalidadAnticipo,
-        gastosCalculados.recargoGastosPorCuota,
+        gastosUnidadCalc.recargoGastosPorCuota,
         configAdelantoSocio,
         mPosesion,
-        gastosCalculados.pagoFinalGastos,
+        gastosUnidadCalc.pagoFinalGastos,
         currentFondo.ajustes || []
       );
 
@@ -813,6 +820,8 @@ export const App: React.FC = () => {
     return list;
   }, [
     currentFondo.params,
+    currentFondo.gastos,
+    currentFondo.gastosPorUnidad,
     currentFondo.adjudicacionFijada,
     currentFondo.adelanto,
     currentFondo.ajustes,

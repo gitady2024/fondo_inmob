@@ -12,7 +12,8 @@ import {
   fmtMoneda,
   formatFecha,
   calcularFlujoIndividual,
-  calcularGastos
+  calcularGastos,
+  resolverGastosUnidad
 } from '../utils/calculations';
 import { exportarFichaSocioPDF } from '../utils/exportReports';
 import { enviarMensaje } from '../services/mensajeService';
@@ -362,13 +363,16 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
   const [simEstrategiaAdelanto, setSimEstrategiaAdelanto] = useState<EstrategiaImpactoAdelanto>('reducir_cuota');
   // 5to: Entrega/adjudicación de la unidad (0 = a definir)
   const [simCuotaPosesion, setSimCuotaPosesion] = useState<number>(flujoSocio.cuotaPosesion || 0);
-  // 6to: Gastos editables en la simulación
-  const [simGastos, setSimGastos] = useState<GastosConfigState>(() => ({
-    formaPagoGastos: gastos.formaPagoGastos || 'final',
-    comisionGestion: gastos.comisionGestion ?? 0,
-    comisionEscribania: gastos.comisionEscribania ?? 0,
-    otrosGastos: gastos.otrosGastos ?? 0
-  }));
+  // 6to: Gastos editables en la simulación (resuelve gastos personalizados de esta unidad si existen)
+  const [simGastos, setSimGastos] = useState<GastosConfigState>(() => {
+    const base = {
+      formaPagoGastos: gastos.formaPagoGastos || 'final',
+      comisionGestion: gastos.comisionGestion ?? 0,
+      comisionEscribania: gastos.comisionEscribania ?? 0,
+      otrosGastos: gastos.otrosGastos ?? 0
+    };
+    return resolverGastosUnidad(base, currentFondo?.gastosPorUnidad, socioId);
+  });
   // 7mo: Cesión/venta de la unidad o participación (inactivo por defecto)
   const [simActivarCesion, setSimActivarCesion] = useState<boolean>(false);
   const [simCuotaCesion, setSimCuotaCesion] = useState<number>(24);
@@ -424,12 +428,13 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
       setSimCantidadCuotas(isClean ? 0 : (params.cantidadCuotas || 0));
       setSimAnticipo(flujoSocio.anticipoMes0 || 0);
       setSimCuotaPosesion(flujoSocio.cuotaPosesion || 0);
-      setSimGastos({
+      const baseGastos: GastosConfigState = {
         formaPagoGastos: gastos.formaPagoGastos || 'final',
         comisionGestion: gastos.comisionGestion ?? 0,
         comisionEscribania: gastos.comisionEscribania ?? 0,
         otrosGastos: gastos.otrosGastos ?? 0
-      });
+      };
+      setSimGastos(resolverGastosUnidad(baseGastos, currentFondo?.gastosPorUnidad, socioId));
     }
   }, [
     currentFondo?.id,
@@ -437,7 +442,9 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
     currentFondo?.params?.costoDepto,
     currentFondo?.params?.cantidadCuotas,
     currentFondo?.gastos,
+    currentFondo?.gastosPorUnidad,
     currentFondo?.adjudicacionFijada,
+    socioId,
     params.costoDepto,
     params.cantidadCuotas,
     gastos,
