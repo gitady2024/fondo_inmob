@@ -9,6 +9,7 @@ import {
   fileToDataUrl
 } from '../services/socioAdminService';
 import { fmtMoneda } from '../utils/calculations';
+import { apiNotificarCambioCuenta, getSocioEmailFromLocalStorage } from '../services/apiClient';
 import {
   Users,
   UserPlus,
@@ -176,6 +177,15 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
         setSocios((prev) =>
           prev.map((s) => (s.id === res.socio.id ? res.socio : s))
         );
+        const socioEmail = res.socio.email || getSocioEmailFromLocalStorage(res.socio.numeroSocio) || '';
+        apiNotificarCambioCuenta({
+          usuarioEmail: socioEmail || 'admin@inverfondo.com',
+          usuarioNombre: res.socio.nombreCompleto || `Socio D${res.socio.numeroSocio}`,
+          usuarioRol: 'socio',
+          destinatariosExtra: socioEmail ? [socioEmail] : [],
+          accion: `Actualización de ficha del socio (${res.socio.unidadDepto})`,
+          detalle: `Proyecto: ${currentFondo.nombre} | Unidad: ${res.socio.unidadDepto} | Titular: ${res.socio.nombreCompleto} | Email: ${socioEmail || 'Sin email'} | Teléfono: ${res.socio.telefono || 'Sin teléfono'} | Estado: ${res.socio.estado}`
+        });
         setIsModalOpen(false);
         setSocioEditando(null);
         onShowToast(`💾 Datos del socio de ${res.socio.unidadDepto} guardados con éxito.`);
