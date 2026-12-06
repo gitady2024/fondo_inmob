@@ -11,6 +11,7 @@ import type {
 import { DATOS_TECNICOS_DEFAULT } from '../types/tecnico';
 import type { UserProfile } from '../types/auth';
 import { CentroMensajes } from './CentroMensajes';
+import { apiNotificarCambioCuenta, getRoleEmailsFromLocalStorage } from '../services/apiClient';
 import {
   Landmark,
   HardHat,
@@ -58,6 +59,23 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
   onSignOut
 }) => {
   const [activeTab, setActiveTab] = useState<'tramites' | 'avance' | 'planos' | 'memoria' | 'mensajes'>('tramites');
+
+  const notifyAndUpdateDatosTecnicos = (newDatos: DatosTecnicosProyecto) => {
+    onUpdateDatosTecnicos(newDatos);
+    const tecnicoEmails = getRoleEmailsFromLocalStorage('tecnico');
+    const actorEmail = currentUser?.email || tecnicoEmails[0] || '';
+    if (actorEmail) {
+      apiNotificarCambioCuenta({
+        usuarioEmail: actorEmail,
+        usuarioNombre: currentUser?.nombre || 'Dirección Técnica',
+        usuarioRol: currentUser?.role || 'tecnico',
+        isGuest: currentUser?.isGuest,
+        incluirTecnicos: true,
+        accion: 'Actualización en Dirección Técnica de Obra',
+        detalle: `Proyecto: ${fondoNombre} | Trámites: ${(newDatos.tramites || []).length} | Etapas: ${(newDatos.etapas || []).length} | Documentos: ${(newDatos.documentos || []).length}`
+      });
+    }
+  };
 
   // Modal / Form para Trámite (Crear y Editar)
   const [isTramiteModalOpen, setIsTramiteModalOpen] = useState(false);
@@ -201,7 +219,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
   // ------------------------------------------------------------------
   const handleSaveFicha = (e: React.FormEvent) => {
     e.preventDefault();
-    onUpdateDatosTecnicos({
+    notifyAndUpdateDatosTecnicos({
       ...datosTecnicos,
       superficieTotalM2: Number(fichaForm.superficieTotalM2) || 0,
       superficieCubiertaM2: Number(fichaForm.superficieCubiertaM2) || 0,
@@ -271,7 +289,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
     const calc = updatedList.find((p) => p.rol.toLowerCase().includes('estructur') || p.rol.toLowerCase().includes('cálculo'))?.nombre || datosTecnicos.calculistaEstructural;
     const emp = updatedList.find((p) => p.rol.toLowerCase().includes('constructora') || p.rol.toLowerCase().includes('empresa'))?.nombre || datosTecnicos.empresaConstructora;
 
-    onUpdateDatosTecnicos({
+    notifyAndUpdateDatosTecnicos({
       ...datosTecnicos,
       directorObra: dir,
       calculistaEstructural: calc,
@@ -285,7 +303,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
   const handleDeleteProf = (id: string) => {
     if (confirm('¿Confirma que desea eliminar este profesional de la nómina?')) {
       const updatedList = listaProfesionales.filter((p) => p.id !== id);
-      onUpdateDatosTecnicos({
+      notifyAndUpdateDatosTecnicos({
         ...datosTecnicos,
         profesionales: updatedList
       });
@@ -341,7 +359,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
             }
           : t
       );
-      onUpdateDatosTecnicos({ ...datosTecnicos, tramites: updated });
+      notifyAndUpdateDatosTecnicos({ ...datosTecnicos, tramites: updated });
     } else {
       const nuevo: TramiteOrganismo = {
         id: `t-${Date.now()}`,
@@ -355,7 +373,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
           tramiteForm.estado === 'aprobado' ? new Date().toISOString().slice(0, 10) : undefined,
         observaciones: tramiteForm.observaciones.trim()
       };
-      onUpdateDatosTecnicos({
+      notifyAndUpdateDatosTecnicos({
         ...datosTecnicos,
         tramites: [nuevo, ...datosTecnicos.tramites]
       });
@@ -374,12 +392,12 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
           }
         : t
     );
-    onUpdateDatosTecnicos({ ...datosTecnicos, tramites: updated });
+    notifyAndUpdateDatosTecnicos({ ...datosTecnicos, tramites: updated });
   };
 
   const handleDeleteTramite = (id: string) => {
     if (confirm('¿Confirma que desea eliminar este trámite de la lista?')) {
-      onUpdateDatosTecnicos({
+      notifyAndUpdateDatosTecnicos({
         ...datosTecnicos,
         tramites: datosTecnicos.tramites.filter((t) => t.id !== id)
       });
@@ -436,7 +454,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
             }
           : et
       );
-      onUpdateDatosTecnicos({ ...datosTecnicos, etapas: updated });
+      notifyAndUpdateDatosTecnicos({ ...datosTecnicos, etapas: updated });
     } else {
       const nueva: EtapaObra = {
         id: `etapa-${Date.now()}`,
@@ -447,7 +465,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
         fechaFinEstimada: etapaForm.fechaFinEstimada.trim() || 'Fin',
         estado
       };
-      onUpdateDatosTecnicos({
+      notifyAndUpdateDatosTecnicos({
         ...datosTecnicos,
         etapas: [...datosTecnicos.etapas, nueva]
       });
@@ -459,7 +477,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
   const handleDeleteEtapa = (id: string) => {
     if (confirm('¿Confirma que desea eliminar esta etapa del cronograma de obra?')) {
       const updated = datosTecnicos.etapas.filter((et) => et.id !== id);
-      onUpdateDatosTecnicos({ ...datosTecnicos, etapas: updated });
+      notifyAndUpdateDatosTecnicos({ ...datosTecnicos, etapas: updated });
     }
   };
 
@@ -473,7 +491,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
       }
       return et;
     });
-    onUpdateDatosTecnicos({ ...datosTecnicos, etapas: updated });
+    notifyAndUpdateDatosTecnicos({ ...datosTecnicos, etapas: updated });
   };
 
   // ------------------------------------------------------------------
@@ -517,7 +535,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
             }
           : d
       );
-      onUpdateDatosTecnicos({ ...datosTecnicos, documentos: updated });
+      notifyAndUpdateDatosTecnicos({ ...datosTecnicos, documentos: updated });
     } else {
       const nuevo: DocumentoTecnico = {
         id: `d-${Date.now()}`,
@@ -528,7 +546,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
         profesionalFirmante: docForm.profesionalFirmante.trim() || datosTecnicos.directorObra,
         tamanio: '3.5 MB'
       };
-      onUpdateDatosTecnicos({
+      notifyAndUpdateDatosTecnicos({
         ...datosTecnicos,
         documentos: [nuevo, ...datosTecnicos.documentos]
       });
@@ -539,7 +557,7 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
 
   const handleDeleteDocumento = (id: string) => {
     if (confirm('¿Confirma que desea eliminar este documento / plano?')) {
-      onUpdateDatosTecnicos({
+      notifyAndUpdateDatosTecnicos({
         ...datosTecnicos,
         documentos: datosTecnicos.documentos.filter((d) => d.id !== id)
       });

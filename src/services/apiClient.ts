@@ -1056,16 +1056,17 @@ export interface CambioCuentaNotificacion {
   detalle?: string;
   isGuest?: boolean;
   destinatariosExtra?: string[];
+  incluirTecnicos?: boolean;
 }
 
-function getAdminEmailsFromLocalStorage(): string[] {
+export function getRoleEmailsFromLocalStorage(role: 'admin' | 'tecnico' | 'inmobiliaria'): string[] {
   if (typeof window === 'undefined' || !window.localStorage) return [];
   const emails = new Set<string>();
   try {
     const rawActive = window.localStorage.getItem('fondo_inmobil_active_auth_user');
     if (rawActive) {
       const active = JSON.parse(rawActive);
-      if (active?.role === 'admin' && active?.email) {
+      if (active?.role === role && active?.email) {
         emails.add(String(active.email).trim().toLowerCase());
       }
     }
@@ -1074,7 +1075,7 @@ function getAdminEmailsFromLocalStorage(): string[] {
       const accounts = JSON.parse(rawAccounts);
       if (Array.isArray(accounts)) {
         for (const u of accounts) {
-          if (u?.role === 'admin' && u?.activo !== false && u?.email) {
+          if (u?.role === role && u?.activo !== false && u?.email) {
             emails.add(String(u.email).trim().toLowerCase());
           }
         }
@@ -1084,12 +1085,30 @@ function getAdminEmailsFromLocalStorage(): string[] {
   return Array.from(emails);
 }
 
+export function getSocioEmailFromLocalStorage(socioId?: number): string {
+  if (!socioId || typeof window === 'undefined' || !window.localStorage) return '';
+  try {
+    const rawAccounts = window.localStorage.getItem('fondo_inmobil_user_accounts');
+    if (rawAccounts) {
+      const accounts = JSON.parse(rawAccounts);
+      if (Array.isArray(accounts)) {
+        const match = accounts.find(
+          (u: any) => u?.role === 'socio' && u?.activo !== false && Number(u?.socioId) === Number(socioId) && u?.email
+        );
+        if (match?.email) return String(match.email).trim().toLowerCase();
+      }
+    }
+  } catch {}
+  return '';
+}
+
 export function apiNotificarCambioCuenta(evento: CambioCuentaNotificacion): void {
   if (evento.isGuest || !evento.usuarioEmail) return;
   try {
-    const localAdmins = getAdminEmailsFromLocalStorage();
+    const localAdmins = getRoleEmailsFromLocalStorage('admin');
+    const localTecnicos = evento.incluirTecnicos ? getRoleEmailsFromLocalStorage('tecnico') : [];
     const destinatariosExtra = Array.from(
-      new Set([...(evento.destinatariosExtra || []), ...localAdmins].filter(Boolean))
+      new Set([...(evento.destinatariosExtra || []), ...localAdmins, ...localTecnicos].filter(Boolean))
     );
     fetchWithTimeout(`${API_BASE_URL}/api/notificaciones/cambio-cuenta`, {
       method: 'POST',

@@ -1369,6 +1369,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                               usuarioNombre: infoNombre.nombreVisible,
                               usuarioRol: user.role,
                               isGuest: user.isGuest,
+                              destinatariosExtra: [mandatoActual?.corredorEmail || ''].filter(Boolean),
                               accion: `Solicitud de mandato inmobiliario (${destinoTipo.toUpperCase()})`,
                               detalle: `Proyecto: ${currentFondo.nombre} | Unidad: Departamento ${socioId} | Tipo: ${destinoTipo} | Valor objetivo: USD ${destinoPrecioUsd} | Comisión Partner: 3%`
                             });
@@ -1401,6 +1402,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
                         usuarioNombre: infoNombre.nombreVisible,
                         usuarioRol: user.role,
                         isGuest: user.isGuest,
+                        destinatariosExtra: [mandatoActual?.corredorEmail || ''].filter(Boolean),
                         accion: 'Cambio de destino a Uso Personal',
                         detalle: `Proyecto: ${currentFondo.nombre} | Unidad: Departamento ${socioId} | Mandato inmobiliario cancelado para uso personal.`
                       });

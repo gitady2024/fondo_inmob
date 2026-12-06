@@ -25,6 +25,7 @@ import {
   apiElegirUnidadPartner,
   apiRegistrarInteresadoMandato,
   apiNotificarCambioCuenta,
+  getSocioEmailFromLocalStorage,
 } from '../services/apiClient';
 import { getStoredFondosSync } from '../services/fondoService';
 
@@ -220,6 +221,7 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
         usuarioNombre: user.nombre,
         usuarioRol: user.role,
         isGuest: user.isGuest,
+        destinatariosExtra: [updated.socioEmail || getSocioEmailFromLocalStorage(updated.socioId)].filter(Boolean),
         accion: 'Registro de interesado en unidad',
         detalle: `Unidad: ${updated.socioUnidad} (${updated.fondoNombre}) | Interesado: ${intNombre.trim()} (${intTelefono.trim() || 'Sin tel.'})`
       });
@@ -518,6 +520,7 @@ export const PortalInmobiliaria: React.FC<PortalInmobiliariaProps> = ({
                         usuarioNombre: user.nombre,
                         usuarioRol: user.role,
                         isGuest: user.isGuest,
+                        destinatariosExtra: [updated.socioEmail || getSocioEmailFromLocalStorage(updated.socioId)].filter(Boolean),
                         accion: 'Actualización de estado comercial de unidad',
                         detalle: `Unidad: ${updated.socioUnidad} (${updated.fondoNombre}) | Nuevo estado: ${updated.estadoComercial.toUpperCase()}`
                       });

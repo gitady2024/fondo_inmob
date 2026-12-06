@@ -798,6 +798,7 @@ export const ObrasAdminModal: React.FC<ObrasAdminModalProps> = ({
             usuarioNombre: activeUser.nombre || 'Administrador',
             usuarioRol: activeUser.role || 'admin',
             isGuest: activeUser.isGuest,
+            incluirTecnicos: true,
             accion: mode === 'new' ? 'Creación de Obra en Marcha' : 'Edición de Obra y Gastos',
             detalle: `Obra: ${editando.nombre!.trim()} | Valor Unidad: USD ${costoDeptoNum} | Cuotas: ${cantidadCuotasNum} | Unidades con gastos personalizados: ${Object.keys(editando.gastosPorUnidad || {}).length}`
           });

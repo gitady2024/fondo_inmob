@@ -923,7 +923,7 @@ const server = http.createServer(async (req, res) => {
               usuarioEmail: body.corredorEmail,
               usuarioNombre: result.corredorNombre || body.corredorEmail,
               usuarioRol: 'inmobiliaria',
-              destinatariosExtra: [result.corredorEmail, result.socioEmail, ...extraAdmins].filter(Boolean),
+              destinatariosExtra: [result.corredorEmail, result.socioEmail, body.notificarSocioEmail, ...extraAdmins].filter(Boolean),
               accion: `Asignación de unidad ${result.socioUnidad} (${String(result.tipoGestion || 'arriendo').toUpperCase()})`,
               detalle: `Proyecto: ${result.fondoNombre} | Unidad: ${result.socioUnidad} | Tipo: ${String(result.tipoGestion || 'arriendo').toUpperCase()} | Comisión Partner: ${result.comisionPct || 3}% | Partner: ${result.corredorNombre || result.corredorEmail}`
             });
@@ -1042,7 +1042,7 @@ const server = http.createServer(async (req, res) => {
             usuarioEmail: partnerEmail || result.socioEmail || process.env.ADMIN_EMAIL || 'qdoblea@gmail.com',
             usuarioNombre: result.corredorNombre || 'Administración Fiduciaria',
             usuarioRol: partnerEmail ? 'inmobiliaria' : 'admin',
-            destinatariosExtra: [partnerEmail, result.socioEmail, ...extraAdmins].filter(Boolean),
+            destinatariosExtra: [partnerEmail, result.socioEmail, body.notificarSocioEmail, ...extraAdmins].filter(Boolean),
             accion: partnerEmail
               ? `Asignación / cambio en unidad ${result.socioUnidad} (${String(result.tipoGestion || 'arriendo').toUpperCase()})`
               : `Actualización de mandato en unidad ${result.socioUnidad}`,

@@ -18,6 +18,7 @@ import {
   apiGetMandatosInmobiliarios,
   apiCrearMandatoInmobiliario,
   apiActualizarMandatoInmobiliario,
+  getSocioEmailFromLocalStorage,
 } from '../services/apiClient';
 
 interface InmobiliariasAdminProps {
@@ -156,6 +157,7 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
         corredorNombre: '',
         elegidaPorPartner: false,
         notificarAdminEmails: getAdminEmailsLocales(),
+        notificarSocioEmail: mandatoAsignando.socioEmail || getSocioEmailFromLocalStorage(mandatoAsignando.socioId),
       } as any);
       setGuardando(false);
       if (updated) {
@@ -179,6 +181,7 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
       estadoMandato: emailLimpio ? 'asignado' : 'pendiente_aprobacion',
       elegidaPorPartner: Boolean(emailLimpio),
       notificarAdminEmails: getAdminEmailsLocales(),
+      notificarSocioEmail: mandatoAsignando.socioEmail || getSocioEmailFromLocalStorage(mandatoAsignando.socioId),
     } as any);
     setGuardando(false);
     if (!updated) {
@@ -213,6 +216,7 @@ export const InmobiliariasAdmin: React.FC<InmobiliariasAdminProps> = ({
       corredorNombre: found?.nombre || '',
       observacionesSocio: 'Habilitada por Administración Fiduciaria.',
       notificarAdminEmails: getAdminEmailsLocales(),
+      notificarSocioEmail: getSocioEmailFromLocalStorage(nuevaUnidadNum),
     } as any);
     setGuardando(false);
     if (created) {
