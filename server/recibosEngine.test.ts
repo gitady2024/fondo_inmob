@@ -62,7 +62,8 @@ describe('recibosEngine - Recibo Provisorio No Oficial por Email', () => {
     expect(recibo.estadoEmail).toBe('enviado');
     expect(recibo.numeroRecibo).toBe('REC-CTA-0001');
     expect(sentMails.length).toBe(1);
-    expect(sentMails[0].to).toBe('systemika@gmail.com');
+    expect(sentMails[0].to).toContain('systemika@gmail.com');
+    expect(sentMails[0].to).toContain('qdoblea@gmail.com');
     expect(sentMails[0].text).toContain('RECIBO DE PAGO PROVISORIO (NO OFICIAL)');
     expect(sentMails[0].text).toContain('Cuota N° 2 (Febrero de 2027)');
     expect(sentMails[0].text).toContain('En breve recibirá la factura oficial correspondiente y legal emitida por el Fondo Fiduciario');
@@ -106,7 +107,8 @@ describe('recibosEngine - Recibo Provisorio No Oficial por Email', () => {
 
     expect(recibo.estadoEmail).toBe('enviado');
     expect(recibo.numeroRecibo).toBe('REC-INI-0001');
-    expect(sentMails[0].to).toBe('kioscoparada1@gmail.com');
+    expect(sentMails[0].to).toContain('kioscoparada1@gmail.com');
+    expect(sentMails[0].to).toContain('qdoblea@gmail.com');
     expect(sentMails[0].text).toContain('Gestión Fiduciaria');
     expect(sentMails[0].text).toContain('factura oficial correspondiente y legal emitida por el Fondo Fiduciario');
   });

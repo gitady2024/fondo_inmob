@@ -550,7 +550,10 @@ export async function apiAdjuntarFacturaRecibo(
     const res = await fetchWithTimeout(`${API_BASE_URL}/api/recibos/${encodeURIComponent(reciboId)}/factura`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        ...payload,
+        notificarAdminEmails: getRoleEmailsFromLocalStorage('admin')
+      })
     }, 15000);
     const json = await res.json();
     if (!res.ok) return { error: json?.error || 'No se pudo adjuntar la factura.' };
@@ -565,7 +568,9 @@ export async function apiReenviarRecibo(reciboId: string): Promise<{ data?: Reci
     const res = await fetchWithTimeout(`${API_BASE_URL}/api/recibos/${encodeURIComponent(reciboId)}/reenviar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({})
+      body: JSON.stringify({
+        notificarAdminEmails: getRoleEmailsFromLocalStorage('admin')
+      })
     }, 15000);
     const json = await res.json();
     if (!res.ok) return { error: json?.error || 'No se pudo reenviar el correo.' };
@@ -1018,7 +1023,10 @@ export async function apiElegirUnidadPartner(
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(partner)
+        body: JSON.stringify({
+          ...partner,
+          notificarAdminEmails: getRoleEmailsFromLocalStorage('admin')
+        })
       }
     );
     if (!res.ok) return null;

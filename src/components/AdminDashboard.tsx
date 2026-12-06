@@ -17,7 +17,15 @@ import { RecibosAdmin } from './RecibosAdmin';
 import { MarketingAdmin } from './MarketingAdmin';
 import { InmobiliariasAdmin } from './InmobiliariasAdmin';
 import type { DatosNegocioProyecto } from '../types/fondo';
-import { checkBackendHealth, apiGetAlertas, apiEjecutarAlertas, apiEnviarAlertaManual, type AlertaEnviadaRegistro } from '../services/apiClient';
+import {
+  checkBackendHealth,
+  apiGetAlertas,
+  apiEjecutarAlertas,
+  apiEnviarAlertaManual,
+  apiNotificarCambioCuenta,
+  getSocioEmailFromLocalStorage,
+  type AlertaEnviadaRegistro
+} from '../services/apiClient';
 import { getUsuariosRegistrados } from '../services/userService';
 import { getSociosPorFondo } from '../services/socioAdminService';
 import type { SocioFiduciario } from '../types/socio';
@@ -315,25 +323,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       cantidadMorosos: morososSet.size
     }));
 
-    // Enriquecer datos del socio para emisión automática de recibo provisorio si se adjuntó comprobante
+    // Enriquecer datos del socio para emisión automática de recibo provisorio y notificación por email
+    const numMatch = cuota.socio_unidad.match(/\d+/);
+    const socioNum = numMatch ? Number(numMatch[0]) : 1;
+    const padronMatch = sociosPadronList.find((p) => Number(p.numeroSocio) === socioNum);
+    const userMatch = getUsuariosRegistrados().find(
+      (u) => u.role === 'socio' && Number(u.socioId) === socioNum
+    );
+    const socioEmailReal = padronMatch?.email || userMatch?.email || getSocioEmailFromLocalStorage(socioNum) || '';
+    const socioNombreReal =
+      (padronMatch?.nombreCompleto && !padronMatch.nombreCompleto.startsWith('Inversor Adjudicado')
+        ? padronMatch.nombreCompleto
+        : userMatch?.nombre) || cuota.socio_nombre;
+
     let comprobanteConSocio = comprobanteOverride;
     if (comprobanteOverride?.url) {
-      const numMatch = cuota.socio_unidad.match(/\d+/);
-      const socioNum = numMatch ? Number(numMatch[0]) : 1;
-      const padronMatch = sociosPadronList.find((p) => Number(p.numeroSocio) === socioNum);
-      const userMatch = getUsuariosRegistrados().find(
-        (u) => u.role === 'socio' && Number(u.socioId) === socioNum && u.estadoSocio === 'aprobado'
-      );
       comprobanteConSocio = {
         ...comprobanteOverride,
         monto: cuota.monto,
         nroCuota: cuota.nro_mes,
         socioId: socioNum,
-        socioNombre:
-          (padronMatch?.nombreCompleto && !padronMatch.nombreCompleto.startsWith('Inversor Adjudicado')
-            ? padronMatch.nombreCompleto
-            : userMatch?.nombre) || cuota.socio_nombre,
-        socioEmail: padronMatch?.email || userMatch?.email || ''
+        socioNombre: socioNombreReal,
+        socioEmail: socioEmailReal
       };
     }
 
@@ -342,6 +353,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setUpdatingCuotaId(null);
 
     if (res.success) {
+      apiNotificarCambioCuenta({
+        usuarioEmail: socioEmailReal || currentUser.email,
+        usuarioNombre: socioNombreReal,
+        usuarioRol: 'socio',
+        destinatariosExtra: socioEmailReal ? [socioEmailReal] : [],
+        accion: nuevoEstado
+          ? `Cuota #${cuota.nro_mes} acreditada como PAGADA`
+          : `Cuota #${cuota.nro_mes} marcada como PENDIENTE`,
+        detalle: `Proyecto: ${currentFondo.nombre} | Unidad: ${cuota.socio_unidad} | Cuota #${cuota.nro_mes} | Monto: $${Number(cuota.monto || 0).toLocaleString('es-AR')}${
+          comprobanteOverride?.url ? ' | Con recibo provisorio adjunto' : ''
+        }`
+      });
+
       onShowToast(
         nuevoEstado
           ? comprobanteOverride?.url

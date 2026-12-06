@@ -10,6 +10,27 @@ const {
   calcularFechaVencimientoCuotaIso
 } = require('./alertasEngine.cjs');
 
+const ADMIN_EMAIL_FALLBACK = 'qdoblea@gmail.com';
+
+function obtenerDestinatariosRecibo(DB, socioEmail, extraAdmins = []) {
+  const socio = String(socioEmail || '').trim().toLowerCase();
+  const extras = (Array.isArray(extraAdmins) ? extraAdmins : [])
+    .map((e) => String(e || '').trim().toLowerCase())
+    .filter(Boolean);
+  const adminEmails = (DB && Array.isArray(DB.usuarios) ? DB.usuarios : [])
+    .filter((u) => u.role === 'admin' && u.activo !== false && u.email)
+    .map((u) => String(u.email).trim().toLowerCase());
+
+  return Array.from(
+    new Set([
+      ...(socio ? [socio] : []),
+      process.env.ADMIN_EMAIL || ADMIN_EMAIL_FALLBACK,
+      ...adminEmails,
+      ...extras
+    ].filter(Boolean))
+  );
+}
+
 const MESES_ES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
@@ -219,11 +240,12 @@ async function emitirYEnviarReciboProvisorio(DB, params, options = {}) {
       ? nodemailer.createTransport({ service: 'gmail', auth: { user, pass } })
       : null;
 
-  if (transporter && recibo.socioEmail) {
+  const destinatarios = obtenerDestinatariosRecibo(DB, recibo.socioEmail, params?.notificarAdminEmails);
+  if (transporter && destinatarios.length > 0) {
     try {
       const info = await transporter.sendMail({
         from: `"Inverfondo - Gestión Fiduciaria" <${user}>`,
-        to: recibo.socioEmail,
+        to: destinatarios.join(', '),
         subject: `Recibo Provisorio ${recibo.numeroRecibo} - ${recibo.concepto} (${recibo.fondoNombre})`,
         text: recibo.texto,
         html: recibo.html
@@ -308,11 +330,12 @@ async function adjuntarYEnviarFacturaOficial(DB, reciboId, payload, options = {}
   let estadoFacturaEmail = recibo.socioEmail ? 'pendiente_smtp' : 'sin_email';
   let errorFacturaEmail = null;
 
-  if (transporter && recibo.socioEmail) {
+  const destinatariosFactura = obtenerDestinatariosRecibo(DB, recibo.socioEmail, options?.notificarAdminEmails);
+  if (transporter && destinatariosFactura.length > 0) {
     try {
       const info = await transporter.sendMail({
         from: `"Inverfondo - Gestión Fiduciaria" <${user}>`,
-        to: recibo.socioEmail,
+        to: destinatariosFactura.join(', '),
         subject: `Factura Oficial ${recibo.facturaOficialNumero} - ${recibo.concepto} (${recibo.fondoNombre})`,
         text: textoFactura,
         attachments: [
@@ -359,7 +382,8 @@ async function reenviarReciboPorEmail(DB, reciboId, options = {}) {
   const recibo = DB.recibosEmitidos.find((r) => r.id === reciboId);
   if (!recibo) return { error: 'Recibo no encontrado' };
   if (recibo.estadoCiclo === 'anulado') return { error: 'No se puede reenviar un recibo anulado' };
-  if (!recibo.socioEmail) return { error: 'El socio no tiene un email registrado' };
+  const destinatariosReenvio = obtenerDestinatariosRecibo(DB, recibo.socioEmail, options.notificarAdminEmails);
+  if (destinatariosReenvio.length === 0) return { error: 'No hay destinatarios configurados' };
 
   const transporter = crearTransporterSiDisponible(options);
   if (!transporter) return { error: 'SMTP no configurado en el servidor' };
@@ -370,7 +394,7 @@ async function reenviarReciboPorEmail(DB, reciboId, options = {}) {
   try {
     const info = await transporter.sendMail({
       from: `"Inverfondo - Gestión Fiduciaria" <${user}>`,
-      to: recibo.socioEmail,
+      to: destinatariosReenvio.join(', '),
       subject: esFacturado
         ? `Reenvío Factura Oficial ${recibo.facturaOficialNumero} - ${recibo.concepto}`
         : `Reenvío Recibo Provisorio ${recibo.numeroRecibo} - ${recibo.concepto}`,

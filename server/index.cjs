@@ -958,7 +958,18 @@ const server = http.createServer(async (req, res) => {
         (u) => u.role === 'socio' && Number(u.socioId) === Number(result.socioId)
       );
       const socioEmail = String(result.socioEmail || socioUser?.email || '').trim().toLowerCase();
-      const destinatarios = Array.from(new Set([...adminEmails, ...(socioEmail ? [socioEmail] : [])]));
+      const partnerEmail = String(result.corredorEmail || '').trim().toLowerCase();
+      const extraAdmins = Array.isArray(body.notificarAdminEmails)
+        ? body.notificarAdminEmails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)
+        : [];
+      const destinatarios = Array.from(
+        new Set([
+          ...adminEmails,
+          ...extraAdmins,
+          ...(partnerEmail ? [partnerEmail] : []),
+          ...(socioEmail ? [socioEmail] : [])
+        ])
+      );
 
       const smtpUser = process.env.SMTP_USER || REMITENTE_DEFAULT;
       const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
@@ -1076,6 +1087,10 @@ const server = http.createServer(async (req, res) => {
         })
         .catch(() => {});
       return sendJson(res, 202, { ok: true, queued: true });
+    }
+
+    if (pathname === '/api/notificaciones/historial' && method === 'GET') {
+      return sendJson(res, 200, DB.historialNotificaciones || []);
     }
 
     // -----------------------------------------------------------------------
