@@ -499,7 +499,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ==================================================================== */}
       {/* 1. TOP HEADER & FUND SELECTOR                                        */}
       {/* ==================================================================== */}
-      <header className="bg-slate-900/70 border border-slate-800 rounded-3xl p-4 sm:p-7 shadow-xl backdrop-blur-md overflow-hidden">
+      <header className="bg-slate-900/70 border border-slate-800 rounded-3xl p-4 sm:p-7 shadow-xl backdrop-blur-md relative z-30">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-5">
           
           <div className="flex items-start sm:items-center gap-3 w-full min-w-0">
