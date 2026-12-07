@@ -789,7 +789,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ==================================================================== */}
       {/* 3. BARRA DE NAVEGACIÓN DE MÓDULOS DEL ADMINISTRADOR                  */}
       {/* ==================================================================== */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-center bg-slate-900 border border-slate-800 p-1.5 rounded-2xl gap-1.5 sm:gap-2 shadow-lg no-print">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 bg-slate-900 border border-slate-800 p-1.5 rounded-2xl gap-1.5 sm:gap-2 shadow-lg no-print">
+        {/* Fila 1: Operación Fiduciaria y Finanzas */}
         <button
           onClick={() => setActiveModule('cobranzas')}
           className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
@@ -799,7 +800,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           }`}
         >
           <Wallet className="w-4 h-4 shrink-0" />
-          <span>Gestión de Cobranzas</span>
+          <span>Cobranzas</span>
           {healthData.cantidadMorosos > 0 && (
             <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-extrabold animate-pulse shrink-0">
               {healthData.cantidadMorosos}
@@ -816,55 +817,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           }`}
         >
           <Users className="w-4 h-4 shrink-0" />
-          <span>Gestión de Socios</span>
-        </button>
-
-        <button
-          onClick={() => setActiveModule('usuarios')}
-          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeModule === 'usuarios'
-              ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          <Key className="w-4 h-4 shrink-0" />
-          <span>Usuarios y Accesos</span>
-        </button>
-
-        <button
-          onClick={() => setActiveModule('simulador')}
-          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeModule === 'simulador'
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          <Calculator className="w-4 h-4 shrink-0" />
-          <span>Simulador Financiero</span>
-        </button>
-
-        <button
-          onClick={() => setActiveModule('negocio')}
-          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeModule === 'negocio'
-              ? 'bg-teal-600 text-white shadow-md shadow-teal-600/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4 shrink-0" />
-          <span>Gestión del Negocio (P&L)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveModule('informes')}
-          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeModule === 'informes'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4 shrink-0" />
-          <span>Informes</span>
+          <span>Socios</span>
         </button>
 
         <button
@@ -880,15 +833,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </button>
 
         <button
-          onClick={() => setActiveModule('marketing')}
+          onClick={() => setActiveModule('simulador')}
           className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeModule === 'marketing'
-              ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-600/30'
+            activeModule === 'simulador'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <Rocket className="w-4 h-4 shrink-0" />
-          <span>Marketing IA</span>
+          <Calculator className="w-4 h-4 shrink-0" />
+          <span>Simulador</span>
+        </button>
+
+        <button
+          onClick={() => setActiveModule('negocio')}
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeModule === 'negocio'
+              ? 'bg-teal-600 text-white shadow-md shadow-teal-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4 shrink-0" />
+          <span>Negocio (P&L)</span>
+        </button>
+
+        {/* Fila 2: Gestión, Obra y Comercialización */}
+        <button
+          onClick={() => setActiveModule('usuarios')}
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeModule === 'usuarios'
+              ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <Key className="w-4 h-4 shrink-0" />
+          <span>Usuarios y Accesos</span>
+        </button>
+
+        <button
+          onClick={() => setActiveModule('tecnico')}
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeModule === 'tecnico'
+              ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <HardHat className="w-4 h-4 shrink-0" />
+          <span>Gestión Técnica</span>
         </button>
 
         <button
@@ -904,15 +894,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </button>
 
         <button
-          onClick={() => setActiveModule('tecnico')}
-          className={`col-span-2 sm:col-span-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeModule === 'tecnico'
-              ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30'
+          onClick={() => setActiveModule('marketing')}
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeModule === 'marketing'
+              ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-600/30'
               : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          <HardHat className="w-4 h-4 shrink-0" />
-          <span>Gestión Técnica</span>
+          <Rocket className="w-4 h-4 shrink-0" />
+          <span>Marketing IA</span>
+        </button>
+
+        <button
+          onClick={() => setActiveModule('informes')}
+          className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeModule === 'informes'
+              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4 shrink-0" />
+          <span>Informes</span>
         </button>
       </div>
 
