@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { UserProfile } from '../types/auth';
 import { saveFondo, esSimulacion, type FondoGuardado } from '../services/fondoService';
 import {
@@ -48,6 +48,7 @@ import {
   Calculator,
   HardHat,
   MessageSquare,
+  ChevronDown,
   LogOut,
   Pencil,
   Sparkles,
@@ -137,6 +138,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }>({ remitente: 'gestion.inverfondo@gmail.com', smtpConfigurado: false, alertas: [] });
   const [ejecutandoAlertas, setEjecutandoAlertas] = useState<boolean>(false);
   const [enviandoAvisoManual, setEnviandoAvisoManual] = useState<boolean>(false);
+  const [accionesOpen, setAccionesOpen] = useState<boolean>(false);
+  const accionesRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (accionesRef.current && !accionesRef.current.contains(e.target as Node)) {
+        setAccionesOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const cargarAlertas = useCallback(async () => {
     const res = await apiGetAlertas();
@@ -494,13 +507,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <Shield className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
                   Admin Backoffice
                 </h1>
-                <span className="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">
-                  SaaS Fiduciario
-                </span>
                 {backendStatus.checked && (
                   backendStatus.online ? (
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full whitespace-nowrap" title="Base de Datos Centralizada en AWS Lightsail activa">
@@ -515,16 +525,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Control de morosidad, cobranzas en 1-clic y administración de cuotas al costo
-              </p>
             </div>
           </div>
 
-          {/* Selector de Fondo y Botón de Publicación */}
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 w-full lg:w-auto">
+          {/* Selector de Fondo y Desplegable Único de Acciones */}
+          <div className="flex flex-wrap sm:flex-nowrap items-end justify-center sm:justify-end gap-2.5 w-full lg:w-auto">
             {/* Select Dropdown de Fondos */}
-            <div className="w-full sm:w-auto sm:min-w-[220px]">
+            <div className="w-full sm:w-auto sm:min-w-[230px]">
               <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">
                 Fondo Seleccionado
               </label>
@@ -546,111 +553,126 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            {/* Botón: Guardar y Crear nueva Obra en Marcha */}
-            <div className="w-full sm:w-auto self-end">
-              <button
-                onClick={handleCrearYGuardarFondoReal}
-                disabled={isPublishing}
-                title="Guardar este plan y crear una nueva Obra en Marcha activa en el sistema"
-                className="w-full sm:w-auto justify-center px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/20 cursor-pointer active:scale-95 disabled:opacity-50"
-              >
-                <CloudUpload className={`w-4 h-4 ${isPublishing ? 'animate-bounce' : ''}`} />
-                <span>{isPublishing ? 'Guardando Obra en Marcha...' : 'Guardar y crear nueva Obra en Marcha'}</span>
-              </button>
-            </div>
-
-            {/* Botón: Editar Obra Activa / Parámetros */}
-            {onEditCurrentObra && (
-              <div className="self-end">
-                <button
-                  type="button"
-                  onClick={onEditCurrentObra}
-                  title="Editar todos los parámetros y ficha de esta obra"
-                  className="px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white rounded-xl border border-amber-500/40 text-xs font-bold transition-all flex items-center gap-2 shadow-sm cursor-pointer active:scale-95"
-                >
-                  <Pencil className="w-4 h-4 text-amber-400" />
-                  <span>Editar Obra</span>
-                </button>
-              </div>
-            )}
-
-            {/* Nuevo Fondo */}
-            <div className="self-end">
-              <button
-                onClick={onOpenNewModal}
-                className="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl border border-slate-700 text-xs font-bold transition-colors cursor-pointer"
-                title="Crear nuevo fondo o plantilla"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Descarga de Backup de la Base de Datos Central */}
-            {backendStatus.online && (
-              <div className="self-end">
-                <a
-                  href="/api/backup"
-                  download="inverfondo_db_backup.json"
-                  className="px-3 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 hover:text-white rounded-xl border border-emerald-500/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                  title="Descargar copia de seguridad de la base de datos central en formato JSON"
-                >
-                  <Database className="w-4 h-4 text-emerald-400" />
-                  <span className="hidden sm:inline">Backup DB</span>
-                </a>
-              </div>
-            )}
-
-            {/* Mensajería Fiduciaria (Acceso Directo) */}
-            <div className="self-end">
+            {/* Desplegable Único de Acciones Administrativas */}
+            <div className="relative w-full sm:w-auto" ref={accionesRef}>
               <button
                 type="button"
-                onClick={() => setActiveModule('mensajeria')}
-                className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap ${
-                  activeModule === 'mensajeria'
-                    ? 'bg-purple-600 border-purple-500 text-white shadow-purple-600/30'
-                    : 'bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 hover:text-white border-purple-500/40'
-                }`}
-                title="Abrir Mensajería Fiduciaria con Socios"
+                onClick={() => setAccionesOpen((prev) => !prev)}
+                className="w-full sm:w-auto justify-center px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl border border-slate-700 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
               >
-                <MessageSquare className="w-4 h-4 shrink-0" />
-                <span>Mensajería</span>
+                <span>Acciones</span>
                 {unreadCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-extrabold animate-pulse">
+                  <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-extrabold">
                     {unreadCount}
                   </span>
                 )}
+                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${accionesOpen ? 'rotate-180' : ''}`} />
               </button>
+
+              {accionesOpen && (
+                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl py-1.5 z-50 text-xs">
+                  <button
+                    type="button"
+                    disabled={isPublishing}
+                    onClick={() => {
+                      setAccionesOpen(false);
+                      handleCrearYGuardarFondoReal();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-2.5 font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    <CloudUpload className={`w-4 h-4 shrink-0 ${isPublishing ? 'animate-bounce' : ''}`} />
+                    <span>{isPublishing ? 'Guardando Obra en Marcha...' : 'Guardar y crear nueva Obra en Marcha'}</span>
+                  </button>
+
+                  {onEditCurrentObra && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccionesOpen(false);
+                        onEditCurrentObra();
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 text-amber-300 hover:bg-amber-500/10 flex items-center gap-2.5 font-semibold cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4 shrink-0" />
+                      <span>Editar Obra</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccionesOpen(false);
+                      onOpenNewModal();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 text-slate-200 hover:bg-slate-800 flex items-center gap-2.5 font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 text-indigo-400 shrink-0" />
+                    <span>Nueva Obra / Plantilla</span>
+                  </button>
+
+                  {backendStatus.online && (
+                    <a
+                      href="/api/backup"
+                      download="inverfondo_db_backup.json"
+                      onClick={() => setAccionesOpen(false)}
+                      className="w-full text-left px-3.5 py-2.5 text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-2.5 font-semibold cursor-pointer"
+                    >
+                      <Database className="w-4 h-4 shrink-0" />
+                      <span>Backup DB (JSON)</span>
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccionesOpen(false);
+                      setActiveModule('mensajeria');
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 text-purple-300 hover:bg-purple-500/10 flex items-center justify-between font-semibold cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <MessageSquare className="w-4 h-4 shrink-0" />
+                      <span>Mensajería</span>
+                    </span>
+                    {unreadCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {onNavigateLanding && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccionesOpen(false);
+                        onNavigateLanding();
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 text-slate-300 hover:bg-slate-800 flex items-center gap-2.5 font-semibold cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>Ir al Sitio Web</span>
+                    </button>
+                  )}
+
+                  {onSignOut && (
+                    <div className="mt-1 pt-1 border-t border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccionesOpen(false);
+                          onSignOut();
+                        }}
+                        className="w-full text-left px-3.5 py-2.5 text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 font-semibold cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span>Salir de la cuenta</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-
-            {/* Salir de la cuenta */}
-            {onSignOut && (
-              <div className="self-end">
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="px-3.5 py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-white rounded-xl border border-rose-500/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                  title="Cerrar sesión de Administrador"
-                >
-                  <LogOut className="w-4 h-4 text-rose-400" />
-                  <span>Salir de la cuenta</span>
-                </button>
-              </div>
-            )}
-
-            {/* Volver al Sitio Web Público */}
-            {onNavigateLanding && (
-              <div className="self-end">
-                <button
-                  type="button"
-                  onClick={onNavigateLanding}
-                  className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                  title="Volver al Sitio Web Principal"
-                >
-                  <ArrowLeft className="w-4 h-4 text-slate-400" />
-                  <span className="hidden sm:inline">Sitio Web</span>
-                </button>
-              </div>
-            )}
           </div>
 
         </div>
