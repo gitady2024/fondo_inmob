@@ -64,6 +64,7 @@ export const ContratoModal: React.FC<ContratoModalProps> = ({
   const [copiado, setCopiado] = useState(false);
   const [modo, setModo] = useState<'vista' | 'edicion'>('vista');
   const [mensajeGuardado, setMensajeGuardado] = useState(false);
+  const [descargandoWord, setDescargandoWord] = useState(false);
 
   // Estado del texto en el editor
   const [textoEditor, setTextoEditor] = useState<string>('');
@@ -105,7 +106,6 @@ export const ContratoModal: React.FC<ContratoModalProps> = ({
   };
 
   const tieneContratoPropio = Boolean(contratoPersonalizado && contratoPersonalizado.trim());
-  const [descargandoWord, setDescargandoWord] = useState(false);
 
   // Descarga del PDF
   const handleDescargarPDF = () => {
