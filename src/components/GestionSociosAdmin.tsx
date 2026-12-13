@@ -508,14 +508,14 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-slate-950/80 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th className="py-3 px-4">Unidad</th>
-                  <th className="py-3 px-4">Socio Titular & Domicilio</th>
-                  <th className="py-3 px-4">DNI & Constancias</th>
-                  <th className="py-3 px-4">Garantía</th>
-                  <th className="py-3 px-4">Contacto</th>
-                  <th className="py-3 px-4">Pago Inicial (USD)</th>
-                  <th className="py-3 px-4">Contrato</th>
-                  <th className="py-3 px-4 text-right">Acciones</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center">Unidad</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-left">Socio Titular & Domicilio</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center">DNI & Constancias</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center">Garantía</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-left">Contacto</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center">Pago Inicial (USD)</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center">Contrato</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 font-sans">
@@ -525,8 +525,8 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                     <tr key={s.id} className="hover:bg-slate-800/40 transition">
                       
                       {/* Unidad */}
-                      <td className="py-3.5 px-4 font-mono font-bold text-white whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3.5 px-2.5 xl:px-3 font-mono font-bold text-white whitespace-nowrap text-center">
+                        <div className="flex items-center justify-center gap-2">
                           <span className="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 flex items-center justify-center text-xs font-black">
                             D{s.numeroSocio}
                           </span>
@@ -535,14 +535,14 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       </td>
 
                       {/* Socio Titular & Domicilio */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-2.5 xl:px-3">
                         {tieneNombre ? (
                           <div>
                             <strong className="text-white block font-semibold">{s.nombreCompleto}</strong>
                             {s.domicilio ? (
                               <span className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
                                 <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
-                                <span className="truncate max-w-[200px]">{s.domicilio}</span>
+                                <span className="truncate max-w-[165px]">{s.domicilio}</span>
                               </span>
                             ) : (
                               <span className="text-[11px] text-slate-500 italic">Sin domicilio cargado</span>
@@ -556,9 +556,9 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       </td>
 
                       {/* DNI & Constancias */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap text-center">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center justify-center gap-2">
                             <span className="font-mono text-slate-200">{s.dni || '-'}</span>
                             {s.fotoDniUrl && (
                               <button
@@ -575,7 +575,7 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                             <button
                               type="button"
                               onClick={() => abrirVisor(`Constancia Domicilio - ${s.nombreCompleto}`, s.constanciaDomicilioUrl!, s.constanciaDomicilioNombre || 'domicilio.pdf')}
-                              className="text-[10px] text-amber-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer"
+                              className="text-[10px] text-amber-400 hover:text-amber-300 flex items-center justify-center gap-1 mx-auto cursor-pointer"
                               title="Ver constancia de domicilio"
                             >
                               <MapPin className="w-3 h-3" />
@@ -586,10 +586,10 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       </td>
 
                       {/* Garantía */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap text-center">
                         {s.garantiaTipo ? (
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center justify-center gap-1.5">
                               <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">
                                 {s.garantiaTipo}
                               </span>
@@ -605,7 +605,7 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                               )}
                             </div>
                             {s.garantiaDetalle && (
-                              <span className="text-[10px] text-slate-400 block truncate max-w-[150px]">
+                              <span className="text-[10px] text-slate-400 block truncate max-w-[130px] mx-auto">
                                 {s.garantiaDetalle}
                               </span>
                             )}
@@ -616,12 +616,12 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       </td>
 
                       {/* Contacto: Email y Teléfono */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-2.5 xl:px-3">
                         <div className="space-y-0.5">
                           {s.email ? (
                             <a
                               href={`mailto:${s.email}`}
-                              className="text-slate-300 hover:text-white flex items-center gap-1.5 text-xs truncate max-w-[180px]"
+                              className="text-slate-300 hover:text-white flex items-center gap-1.5 text-xs truncate max-w-[155px]"
                             >
                               <Mail className="w-3 h-3 text-slate-400 shrink-0" />
                               <span className="truncate">{s.email}</span>
@@ -645,8 +645,8 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       </td>
 
                       {/* Pago Inicial y Estado */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap text-center">
+                        <div className="flex items-center justify-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleTogglePago(s)}
@@ -683,13 +683,13 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       </td>
 
                       {/* Contrato Firmado */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap text-center">
                         {s.contratoFirmadoUrl ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center justify-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => abrirVisor(`Contrato Firmado - ${s.unidadDepto}`, s.contratoFirmadoUrl!, s.contratoFirmadoNombre || 'contrato.pdf')}
-                              className="px-2.5 py-1 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
+                              className="px-2.5 py-1 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
                               title="Previsualizar o descargar contrato firmado"
                             >
                               <FileCheck className="w-3.5 h-3.5 text-indigo-400" />
@@ -700,7 +700,7 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                           <button
                             type="button"
                             onClick={() => handleEditarSocio(s)}
-                            className="text-[11px] text-slate-500 hover:text-indigo-400 flex items-center gap-1 cursor-pointer transition"
+                            className="text-[11px] text-slate-500 hover:text-indigo-400 flex items-center justify-center gap-1 mx-auto cursor-pointer transition"
                           >
                             <UploadCloud className="w-3.5 h-3.5" />
                             <span>Cargar digital</span>
@@ -709,11 +709,11 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       </td>
 
                       {/* Acciones */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <td className="py-3.5 px-2.5 xl:px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleEditarSocio(s)}
-                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold transition flex items-center gap-1.5 ml-auto cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                           <span>Editar Ficha</span>
