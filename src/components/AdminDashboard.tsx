@@ -999,13 +999,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-950/80 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800 font-bold">
                 <tr>
-                  <th className="py-3.5 px-4 sm:px-6">Socio / Unidad</th>
-                  <th className="py-3.5 px-4">Nro. Cuota</th>
-                  <th className="py-3.5 px-4">Monto a Pagar</th>
-                  <th className="py-3.5 px-4">Vencimiento</th>
-                  <th className="py-3.5 px-4">Estado</th>
-                  <th className="py-3.5 px-4">Comprobante</th>
-                  <th className="py-3.5 px-4 sm:px-6 text-right">Acción Rápida (1-Clic)</th>
+                  <th className="py-3.5 px-3 sm:px-4 text-left">Socio / Unidad</th>
+                  <th className="py-3.5 px-2.5 xl:px-3 text-center">Nro. Cuota</th>
+                  <th className="py-3.5 px-2.5 xl:px-3 text-center">Monto a Pagar</th>
+                  <th className="py-3.5 px-2.5 xl:px-3 text-center">Vencimiento</th>
+                  <th className="py-3.5 px-2.5 xl:px-3 text-center">Estado</th>
+                  <th className="py-3.5 px-2.5 xl:px-3 text-center">Comprobante</th>
+                  <th className="py-3.5 px-2.5 xl:px-4 text-center">Acción Rápida (1-Clic)</th>
                 </tr>
               </thead>
 
@@ -1039,7 +1039,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         }`}
                       >
                         {/* Socio / Unidad */}
-                        <td className="py-3.5 px-4 sm:px-6">
+                        <td className="py-3.5 px-3 sm:px-4">
                           <div className="font-bold text-white text-sm">
                             {cuota.socio_nombre}
                           </div>
@@ -1049,22 +1049,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
 
                         {/* Nro Cuota */}
-                        <td className="py-3.5 px-4 font-mono font-bold text-slate-200">
+                        <td className="py-3.5 px-2.5 xl:px-3 font-mono font-bold text-slate-200 text-center whitespace-nowrap">
                           Cuota #{cuota.nro_mes}
                         </td>
 
                         {/* Monto */}
-                        <td className="py-3.5 px-4 font-extrabold text-white text-sm">
+                        <td className="py-3.5 px-2.5 xl:px-3 font-extrabold text-white text-sm text-center whitespace-nowrap">
                           {formatMonedaARS(cuota.monto)}
                         </td>
 
                         {/* Vencimiento */}
-                        <td className="py-3.5 px-4 text-slate-300">
+                        <td className="py-3.5 px-2.5 xl:px-3 text-slate-300 text-center whitespace-nowrap">
                           {cuota.fecha_vencimiento}
                         </td>
 
                         {/* Estado */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-2.5 xl:px-3 text-center whitespace-nowrap">
                           {cuota.pagado ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                               <CheckCircle2 className="w-3 h-3" />
@@ -1089,7 +1089,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
 
                         {/* Comprobante */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-2.5 xl:px-3 text-center whitespace-nowrap">
                           {cuota.comprobante_url ? (
                             <button
                               type="button"
@@ -1100,7 +1100,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   nombre: cuota.comprobante_nombre || `comprobante_cuota_${cuota.nro_mes}.pdf`
                                 })
                               }
-                              className="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                              className="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-300 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>Ver</span>
@@ -1111,11 +1111,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
 
                         {/* Acción Rápida (1-Clic Mutation) */}
-                        <td className="py-3.5 px-4 sm:px-6 text-right">
+                        <td className="py-3.5 px-2.5 xl:px-4 text-center whitespace-nowrap">
                           <button
                             onClick={() => handleTogglePago(cuota)}
                             disabled={isUpdatingThis}
-                            className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5 ml-auto cursor-pointer shadow-sm disabled:opacity-50 ${
+                            className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all inline-flex items-center justify-center gap-1.5 mx-auto cursor-pointer shadow-sm disabled:opacity-50 ${
                               cuota.pagado
                                 ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
                                 : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20'

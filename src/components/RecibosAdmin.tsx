@@ -452,12 +452,12 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="py-3 px-4 whitespace-nowrap">Recibo / Fecha</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Socio / Unidad</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Concepto / Monto</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Estado Ciclo</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Email</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Acciones</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center whitespace-nowrap">Recibo / Fecha</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-left whitespace-nowrap">Socio / Unidad</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-left whitespace-nowrap">Concepto / Monto</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center whitespace-nowrap">Estado Ciclo</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center whitespace-nowrap">Email</th>
+                  <th className="py-3 px-2.5 xl:px-3 text-center whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80 text-sm">
@@ -465,23 +465,23 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
                   const ciclo = r.estadoCiclo || 'provisorio';
                   return (
                     <tr key={r.id} className="hover:bg-slate-800/35 transition-colors">
-                      <td className="py-3 px-4 align-top">
+                      <td className="py-3 px-2.5 xl:px-3 align-top text-center">
                         <div className="font-mono font-bold text-sky-300 whitespace-nowrap">{r.numeroRecibo}</div>
                         <div className="text-xs text-slate-400 whitespace-nowrap mt-0.5">{r.fechaEmisionTexto}</div>
                         {!soloProyectoActual && (
-                          <div className="text-[11px] text-slate-500 mt-0.5 whitespace-nowrap">{r.fondoNombre}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[140px] mx-auto">{r.fondoNombre}</div>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 align-top">
-                        <div className="font-semibold text-white whitespace-nowrap">{r.socioNombre}</div>
-                        <div className="text-xs text-slate-400 whitespace-nowrap">
+                      <td className="py-3 px-2.5 xl:px-3 align-top">
+                        <div className="font-semibold text-white truncate max-w-[175px]" title={r.socioNombre}>{r.socioNombre}</div>
+                        <div className="text-xs text-slate-400 truncate max-w-[185px]" title={`${r.socioUnidad} • ${r.socioEmail || 'Sin email'}`}>
                           {r.socioUnidad} • {r.socioEmail || 'Sin email'}
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 align-top">
-                        <div className="text-slate-200 font-medium whitespace-nowrap">{r.concepto}</div>
+                      <td className="py-3 px-2.5 xl:px-3 align-top">
+                        <div className="text-slate-200 font-medium truncate max-w-[185px]" title={r.concepto}>{r.concepto}</div>
                         <div className="text-xs font-bold text-emerald-300 whitespace-nowrap mt-0.5">
                           {r.montoTexto}
                           <span className="ml-2 text-[10px] font-normal text-slate-400">
@@ -490,7 +490,7 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 align-top whitespace-nowrap">
+                      <td className="py-3 px-2.5 xl:px-3 align-top text-center whitespace-nowrap">
                         {ciclo === 'facturado' ? (
                           <div>
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
@@ -523,29 +523,29 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
                         )}
                       </td>
 
-                      <td className="py-3 px-4 align-top whitespace-nowrap">
+                      <td className="py-3 px-2.5 xl:px-3 align-top text-center whitespace-nowrap">
                         {r.estadoEmail === 'enviado' ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-emerald-400 whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center gap-1 text-xs text-emerald-400 whitespace-nowrap">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Enviado
                           </span>
                         ) : r.estadoEmail === 'sin_email' ? (
                           <span className="text-xs text-slate-500 whitespace-nowrap">Sin email</span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs text-amber-400 whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center gap-1 text-xs text-amber-400 whitespace-nowrap">
                             <AlertTriangle className="w-3.5 h-3.5" /> {r.estadoEmail}
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 align-top text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5 flex-nowrap">
+                      <td className="py-3 px-2.5 xl:px-3 align-top text-center">
+                        <div className="inline-flex items-center justify-center gap-1 flex-nowrap">
                           <button
                             type="button"
                             onClick={() => descargarPdfReciboProvisorio(r)}
                             title="Descargar Recibo Provisorio PDF"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 whitespace-nowrap cursor-pointer"
                           >
-                            <Download className="w-3.5 h-3.5" />
+                            <Download className="w-3 h-3" />
                             <span>PDF</span>
                           </button>
 
@@ -559,10 +559,10 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
                                 setFacturaNombre(r.facturaOficialNombre || '');
                               }}
                               title="Adjuntar y enviar Factura Oficial"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 whitespace-nowrap cursor-pointer"
                             >
-                              <FileCheck2 className="w-3.5 h-3.5" />
-                              <span>{ciclo === 'facturado' ? 'Editar Factura' : 'Facturar'}</span>
+                              <FileCheck2 className="w-3 h-3" />
+                              <span>{ciclo === 'facturado' ? 'Editar' : 'Facturar'}</span>
                             </button>
                           )}
 
@@ -571,9 +571,9 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
                               type="button"
                               onClick={() => setReciboVisorFactura(r)}
                               title="Ver Factura Oficial"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/40 whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/40 whitespace-nowrap cursor-pointer"
                             >
-                              <Eye className="w-3.5 h-3.5" />
+                              <Eye className="w-3 h-3" />
                               <span>Ver</span>
                             </button>
                           )}
@@ -584,9 +584,9 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
                               disabled={procesandoId === r.id}
                               onClick={() => handleReenviar(r)}
                               title="Reenviar por email al socio"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/40 disabled:opacity-50 whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/40 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                             >
-                              <Send className="w-3.5 h-3.5" />
+                              <Send className="w-3 h-3" />
                               <span>Reenviar</span>
                             </button>
                           )}
@@ -599,9 +599,9 @@ export const RecibosAdmin: React.FC<RecibosAdminProps> = ({ currentFondo, onShow
                                 setMotivoAnulacion('');
                               }}
                               title="Anular recibo"
-                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 whitespace-nowrap"
+                              className="inline-flex items-center justify-center p-1.5 rounded-lg text-[11px] font-semibold bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 whitespace-nowrap cursor-pointer"
                             >
-                              <Ban className="w-3.5 h-3.5" />
+                              <Ban className="w-3 h-3" />
                             </button>
                           )}
                         </div>

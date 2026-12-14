@@ -428,12 +428,12 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-950/80 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-800">
               <tr>
-                <th className="py-3 px-4">Usuario & Email</th>
-                <th className="py-3 px-4">Rol / Acceso</th>
-                <th className="py-3 px-4">Detalle / Asignación</th>
-                <th className="py-3 px-4">Contraseña</th>
-                <th className="py-3 px-4">Estado</th>
-                <th className="py-3 px-4 text-right">Acciones</th>
+                <th className="py-3 px-3 text-left">Usuario & Email</th>
+                <th className="py-3 px-3 text-center">Rol / Acceso</th>
+                <th className="py-3 px-3 text-left">Detalle / Asignación</th>
+                <th className="py-3 px-3 text-center">Contraseña</th>
+                <th className="py-3 px-3 text-center">Estado</th>
+                <th className="py-3 px-3 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -458,7 +458,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       }`}
                     >
                       {/* Usuario & Email */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2.5">
                           <div
                             className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
@@ -499,7 +499,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       </td>
 
                       {/* Rol */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 text-center">
                         {u.role === 'admin' ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-purple-500/15 text-purple-300 border border-purple-500/30 whitespace-nowrap">
                             <Shield className="w-3 h-3 shrink-0" />
@@ -524,7 +524,7 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       </td>
 
                       {/* Detalle / Asignación */}
-                      <td className="py-3.5 px-4 text-slate-300">
+                      <td className="py-3.5 px-3 text-slate-300">
                         {u.role === 'socio' ? (
                           <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-1.5 font-medium">
@@ -564,14 +564,14 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       </td>
 
                       {/* Contraseña */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 text-center">
                         <button
                           type="button"
                           onClick={() => {
                             setPassModalUser(u);
                             setNuevoPasswordInput(u.password || '');
                           }}
-                          className="flex items-center gap-1.5 text-slate-400 hover:text-indigo-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 hover:border-indigo-500/40 text-[11px] font-mono transition cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 mx-auto text-slate-400 hover:text-indigo-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 hover:border-indigo-500/40 text-[11px] font-mono transition cursor-pointer"
                           title="Ver o restablecer contraseña"
                         >
                           <Key className="w-3 h-3 text-indigo-400" />
@@ -580,12 +580,12 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       </td>
 
                       {/* Estado */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 text-center">
                         <button
                           type="button"
                           onClick={() => handleToggleActivo(u)}
                           disabled={esUsuarioActual}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                          className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                             u.activo !== false
                               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20'
                               : 'bg-rose-500/10 text-rose-400 border border-rose-500/25 hover:bg-rose-500/20'
@@ -607,8 +607,8 @@ export const GestionUsuariosAdmin: React.FC<GestionUsuariosAdminProps> = ({
                       </td>
 
                       {/* Acciones */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3.5 px-3 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           {/* Botón Simular Ingreso */}
                           {onSwitchUser && !esUsuarioActual && (
                             <button

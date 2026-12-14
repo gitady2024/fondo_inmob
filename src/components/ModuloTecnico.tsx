@@ -742,13 +742,13 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-slate-950/80 text-slate-400 font-semibold border-b border-slate-800">
                 <tr>
-                  <th className="py-3 px-3">Organismo</th>
-                  <th className="py-3 px-3">Trámite / Asunto</th>
-                  <th className="py-3 px-3 font-mono">N° Expediente</th>
-                  <th className="py-3 px-3">Fecha Inicio</th>
-                  <th className="py-3 px-3">Estado Actual</th>
-                  <th className="py-3 px-3">Observaciones / Dictamen</th>
-                  {!isReadOnly && <th className="py-3 px-3 text-right">Acciones</th>}
+                  <th className="py-3 px-3 text-left">Organismo</th>
+                  <th className="py-3 px-3 text-left">Trámite / Asunto</th>
+                  <th className="py-3 px-3 font-mono text-center">N° Expediente</th>
+                  <th className="py-3 px-3 text-center">Fecha Inicio</th>
+                  <th className="py-3 px-3 text-center">Estado Actual</th>
+                  <th className="py-3 px-3 text-left">Observaciones / Dictamen</th>
+                  {!isReadOnly && <th className="py-3 px-3 text-center">Acciones</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 bg-slate-900/40">
@@ -767,11 +767,11 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
                         </span>
                       </td>
                       <td className="py-3 px-3 font-bold text-white">{t.titulo}</td>
-                      <td className="py-3 px-3 font-mono text-amber-300 text-[11px]">
+                      <td className="py-3 px-3 font-mono text-amber-300 text-[11px] text-center whitespace-nowrap">
                         {t.numeroExpediente}
                       </td>
-                      <td className="py-3 px-3 text-slate-400">{t.fechaInicio}</td>
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 text-slate-400 text-center whitespace-nowrap">{t.fechaInicio}</td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
                         {!isReadOnly ? (
                           <select
                             value={t.estado}
@@ -791,8 +791,8 @@ export const ModuloTecnico: React.FC<ModuloTecnicoProps> = ({
                         {t.observaciones || '-'}
                       </td>
                       {!isReadOnly && (
-                        <td className="py-3 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1">
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-1">
                             <button
                               onClick={() => handleOpenEditTramite(t)}
                               className="p-1.5 text-slate-400 hover:text-amber-400 transition-colors rounded hover:bg-slate-800"
