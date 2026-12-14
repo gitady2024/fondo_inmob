@@ -173,5 +173,29 @@ describe('socioAdminService - Gestión y Padrón de Socios', () => {
     expect(resumen.sociosPendientesPago).toBe(2);
     expect(resumen.contratosCargados).toBe(1);
   });
+
+  it('asigna Consumidor Final por defecto y persiste condicionIva, cuitCuil y razonSocial para facturación ARCA', async () => {
+    const iniciales = await getSociosPorFondo(fondoId, 2);
+    expect(iniciales[0].condicionIva).toBe('Consumidor Final');
+
+    const socioFiscal: SocioFiduciario = {
+      ...iniciales[1],
+      nombreCompleto: 'Constructora Andina SRL',
+      dni: '30712345679',
+      condicionIva: 'Responsable Inscripto',
+      cuitCuil: '30-71234567-9',
+      razonSocial: 'Constructora Andina S.R.L.'
+    };
+
+    const guardado = await guardarSocio(socioFiscal);
+    expect(guardado.success).toBe(true);
+    expect(guardado.socio.condicionIva).toBe('Responsable Inscripto');
+    expect(guardado.socio.cuitCuil).toBe('30-71234567-9');
+    expect(guardado.socio.razonSocial).toBe('Constructora Andina S.R.L.');
+
+    const recargados = await getSociosPorFondo(fondoId, 2);
+    expect(recargados[1].condicionIva).toBe('Responsable Inscripto');
+    expect(recargados[1].cuitCuil).toBe('30-71234567-9');
+  });
 });
 

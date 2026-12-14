@@ -1,3 +1,9 @@
+export type CondicionIva =
+  | 'Consumidor Final'
+  | 'Responsable Inscripto'
+  | 'Monotributista'
+  | 'Exento';
+
 export interface SocioFiduciario {
   id: string;
   fondoId: string;
@@ -5,6 +11,9 @@ export interface SocioFiduciario {
   unidadDepto: string; // Ej: "Depto 1", "Unidad 1"
   nombreCompleto: string;
   dni: string;
+  condicionIva?: CondicionIva; // Condición frente al IVA para facturación ARCA
+  cuitCuil?: string; // Obligatorio si es Responsable Inscripto o Monotributista
+  razonSocial?: string; // Opcional si suscribe como persona jurídica
   fotoDniUrl?: string; // Data URL o URL del DNI frente/dorso
   fotoDniNombre?: string;
   domicilio?: string; // Dirección real / fiscal del titular

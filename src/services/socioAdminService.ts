@@ -126,7 +126,10 @@ export const getSociosPorFondo = async (
   for (let i = 1; i <= cantidadDeptos; i++) {
     const existing = listLocal.find((s) => s.numeroSocio === i);
     if (existing) {
-      sociosCompletos.push(existing);
+      sociosCompletos.push({
+        ...existing,
+        condicionIva: existing.condicionIva || 'Consumidor Final'
+      });
     } else {
       // Valor sugerido de anticipo si existe
       const anticipoSugerido = anticiposPorUnidad[i - 1] || Math.round(costoDepto * 0.1);
@@ -137,6 +140,7 @@ export const getSociosPorFondo = async (
         unidadDepto: `Depto ${i}`,
         nombreCompleto: i <= 2 ? `Inversor Adjudicado D${i}` : '',
         dni: '',
+        condicionIva: 'Consumidor Final',
         email: '',
         telefono: '',
         pagoInicialEfectuado: i === 1, // Ejemplo: Unidad 1 pagada
@@ -161,6 +165,7 @@ export const guardarSocio = async (
   const updatedAt = new Date().toISOString();
   const socioActualizado: SocioFiduciario = {
     ...socio,
+    condicionIva: socio.condicionIva || 'Consumidor Final',
     estado: socio.pagoInicialEfectuado ? 'activo' : 'pendiente_pago',
     updatedAt
   };

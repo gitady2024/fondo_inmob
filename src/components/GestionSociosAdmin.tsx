@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import type { FondoGuardado } from '../services/fondoService';
-import type { SocioFiduciario } from '../types/socio';
+import type { SocioFiduciario, CondicionIva } from '../types/socio';
 import {
   getSociosPorFondo,
   guardarSocio,
@@ -837,6 +837,79 @@ export const GestionSociosAdmin: React.FC<GestionSociosAdminProps> = ({
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-white outline-none focus:border-indigo-500 font-mono"
                     />
                   </div>
+                </div>
+
+                {/* Datos Fiscales (Facturación ARCA) */}
+                <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider">
+                      Datos Fiscales (Facturación ARCA)
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      Requerido para emisión automática de comprobantes
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        Condición frente al IVA
+                      </label>
+                      <select
+                        value={socioEditando.condicionIva || 'Consumidor Final'}
+                        onChange={(e) =>
+                          setSocioEditando({
+                            ...socioEditando,
+                            condicionIva: e.target.value as CondicionIva
+                          })
+                        }
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-indigo-500"
+                      >
+                        <option value="Consumidor Final">Consumidor Final</option>
+                        <option value="Responsable Inscripto">Responsable Inscripto</option>
+                        <option value="Monotributista">Monotributista</option>
+                        <option value="Exento">Exento</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        CUIT / CUIL
+                      </label>
+                      <input
+                        type="text"
+                        value={socioEditando.cuitCuil || ''}
+                        onChange={(e) =>
+                          setSocioEditando({ ...socioEditando, cuitCuil: e.target.value })
+                        }
+                        placeholder="Ej: 20-32456789-3"
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-indigo-500 font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        Razón Social (opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={socioEditando.razonSocial || ''}
+                        onChange={(e) =>
+                          setSocioEditando({ ...socioEditando, razonSocial: e.target.value })
+                        }
+                        placeholder="Si difiere del titular"
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+
+                  {(socioEditando.condicionIva === 'Responsable Inscripto' ||
+                    socioEditando.condicionIva === 'Monotributista') &&
+                    (socioEditando.cuitCuil || '').replace(/\D/g, '').length !== 11 && (
+                      <p className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5">
+                        Para {socioEditando.condicionIva}, ARCA exige un CUIT/CUIL válido de 11 dígitos.
+                      </p>
+                    )}
                 </div>
 
                 {/* Documentos Adjuntos: Foto DNI y Constancia Domicilio */}
