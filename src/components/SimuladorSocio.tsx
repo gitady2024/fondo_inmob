@@ -299,7 +299,23 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
   ];
 
   return (
-    <div className="space-y-6">
+    <div id="propuesta-imprimible" className="space-y-6">
+      {/* Encabezado exclusivo para impresión / PDF */}
+      <div className="hidden print:block border-b-2 border-slate-300 pb-3 mb-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-extrabold text-slate-900">
+              Propuesta de Inversión Fiduciaria — Inverfondo
+            </h1>
+            <p className="text-xs text-slate-600">
+              Fondo: {fondoNombre} • Fideicomiso al Costo (Art. 1666 CCCN)
+            </p>
+          </div>
+          <span className="text-xs text-slate-500">
+            Emitido: {new Date().toLocaleDateString('es-AR')}
+          </span>
+        </div>
+      </div>
       
       {/* 1. Header con Badge y Acciones Rápidas */}
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-xl">
@@ -321,7 +337,7 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center no-print">
             {onOpenContrato && (
               <button
                 type="button"
@@ -1392,7 +1408,7 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
       />
 
       {/* 5. BANNER COMPLEMENTARIO DE ACCIONES / IMPRESIÓN */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900/90 to-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-slate-900 via-slate-900/90 to-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
         <div className="space-y-1 text-center sm:text-left">
           <h4 className="text-sm font-bold text-white flex items-center justify-center sm:justify-start gap-2">
             <Sparkles className="w-4 h-4 text-emerald-400" />

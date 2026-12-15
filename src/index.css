@@ -45,21 +45,48 @@ html, body {
 }
 
 @media print {
-  body * { visibility: hidden !important; }
-  #seccionCuentaIndividual, #seccionCuentaIndividual * { 
-    visibility: visible !important; 
-    color: #111827 !important;
+  @page {
+    margin: 12mm;
   }
-  #seccionCuentaIndividual { 
-    position: absolute !important; 
-    left: 0 !important; 
-    top: 0 !important; 
-    width: 100% !important; 
-    background: white !important; 
-    border: none !important;
+  html, body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print,
+  header,
+  footer,
+  aside {
+    display: none !important;
+  }
+  #propuesta-imprimible,
+  #propuesta-imprimible *,
+  #seccionCuentaIndividual,
+  #seccionCuentaIndividual * {
+    color: #111827 !important;
     box-shadow: none !important;
   }
-  .no-print { display: none !important; }
+  #propuesta-imprimible div,
+  #propuesta-imprimible section,
+  #propuesta-imprimible table,
+  #propuesta-imprimible th,
+  #propuesta-imprimible td,
+  #seccionCuentaIndividual,
+  #seccionCuentaIndividual table,
+  #seccionCuentaIndividual th,
+  #seccionCuentaIndividual td {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  #seccionCuentaIndividual {
+    width: 100% !important;
+    border: none !important;
+  }
+  main {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
 }
 
 /* Custom scrollbar */
