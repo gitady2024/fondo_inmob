@@ -11,6 +11,7 @@ import type { FondoGuardado } from '../services/fondoService';
 import { ProyectosActivosCTA } from './ProyectosActivosCTA';
 import { ConversionHubCTA } from './ConversionHubCTA';
 import { PreinscripcionModal } from './PreinscripcionModal';
+import { PropuestaInversionPrint } from './PropuestaInversionPrint';
 import { InfoTooltip } from './common/InfoTooltip';
 import {
   trackSimuladorPaso1,
@@ -298,24 +299,32 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
     { label: '50%', valor: Math.round(costoDepto * 0.5) }
   ];
 
+  const proyectoActivo = useMemo(
+    () =>
+      proyectoAdoptado ||
+      fondosList.find((f) => f.id === currentFondoId) ||
+      fondosList[0] ||
+      null,
+    [proyectoAdoptado, fondosList, currentFondoId]
+  );
+
   return (
     <div id="propuesta-imprimible" className="space-y-6">
-      {/* Encabezado exclusivo para impresión / PDF */}
-      <div className="hidden print:block border-b-2 border-slate-300 pb-3 mb-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-extrabold text-slate-900">
-              Propuesta de Inversión Fiduciaria — Inverfondo
-            </h1>
-            <p className="text-xs text-slate-600">
-              Fondo: {fondoNombre} • Fideicomiso al Costo (Art. 1666 CCCN)
-            </p>
-          </div>
-          <span className="text-xs text-slate-500">
-            Emitido: {new Date().toLocaleDateString('es-AR')}
-          </span>
-        </div>
-      </div>
+      {/* Dossier Ejecutivo Imprimible (solo visible en impresión / PDF) */}
+      <PropuestaInversionPrint
+        fondoNombre={fondoNombre}
+        proyectoActivo={proyectoActivo}
+        costoDepto={costoDepto}
+        cantidadCuotas={cantidadCuotas}
+        cantidadDeptos={cantidadDeptos}
+        fechaInicio={fechaInicio}
+        anticipoMes0={anticipoMes0}
+        modalidadAnticipo={modalidadAnticipo}
+        flujoSimulado={flujoSimulado}
+        flujoBaseSinAnticipo={flujoBaseSinAnticipo}
+      />
+
+      <div className="space-y-6 print:hidden">
       
       {/* 1. Header con Badge y Acciones Rápidas */}
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-xl">
@@ -1437,6 +1446,8 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
+      </div>
+
       </div>
 
       {/* MODAL DE PREINSCRIPCIÓN OBLIGATORIA (CON VALORES PRECARGADOS) */}

@@ -55,11 +55,11 @@ html, body {
     print-color-adjust: exact;
   }
   .no-print,
-  header,
-  footer,
   aside {
     display: none !important;
   }
+  #propuesta-dossier-print,
+  #propuesta-dossier-print *,
   #propuesta-imprimible,
   #propuesta-imprimible *,
   #seccionCuentaIndividual,
@@ -67,8 +67,10 @@ html, body {
     color: #111827 !important;
     box-shadow: none !important;
   }
-  #propuesta-imprimible div,
-  #propuesta-imprimible section,
+  #propuesta-dossier-print th,
+  #propuesta-dossier-print thead tr {
+    background-color: #f1f5f9 !important;
+  }
   #propuesta-imprimible table,
   #propuesta-imprimible th,
   #propuesta-imprimible td,
@@ -76,7 +78,6 @@ html, body {
   #seccionCuentaIndividual table,
   #seccionCuentaIndividual th,
   #seccionCuentaIndividual td {
-    background-color: #ffffff !important;
     border-color: #cbd5e1 !important;
   }
   #seccionCuentaIndividual {
