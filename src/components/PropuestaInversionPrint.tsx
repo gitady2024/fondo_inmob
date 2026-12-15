@@ -41,8 +41,8 @@ export const PropuestaInversionPrint: React.FC<PropuestaInversionPrintProps> = (
     etapas[0];
 
   const mesPosesion = flujoSimulado.cuotaPosesion || Math.round(cantidadCuotas / 3);
-  const fechaPosesion = formatFecha(fechaInicio, mesPosesion);
-  const fechaFin = formatFecha(fechaInicio, cantidadCuotas);
+  const fechaPosesion = formatFecha(fechaInicio, mesPosesion).fechaCorta;
+  const fechaFin = formatFecha(fechaInicio, cantidadCuotas).fechaCorta;
   const porcentajeAnticipo = costoDepto > 0 ? ((anticipoMes0 / costoDepto) * 100).toFixed(1) : '0';
   const ahorroCuotaMensual = Math.max(0, flujoBaseSinAnticipo.cuotaInmInicial - flujoSimulado.cuotaInmInicial);
   const tramitesAprobados = (dt.tramites || []).filter((t) => t.estado === 'aprobado').length;
@@ -239,7 +239,7 @@ export const PropuestaInversionPrint: React.FC<PropuestaInversionPrintProps> = (
             <tbody className="divide-y divide-slate-200">
               <tr className="bg-slate-50 font-semibold">
                 <td className="py-1 px-2 text-center border-r border-slate-200">Mes 0</td>
-                <td className="py-1 px-2 text-center border-r border-slate-200">{formatFecha(fechaInicio, 0)}</td>
+                <td className="py-1 px-2 text-center border-r border-slate-200">{formatFecha(fechaInicio, 0).fechaCorta}</td>
                 <td className="py-1 px-2 text-right border-r border-slate-200">{fmtMoneda(anticipoMes0)}</td>
                 <td className="py-1 px-2 text-right border-r border-slate-200">{fmtMoneda(0)}</td>
                 <td className="py-1 px-2 text-right border-r border-slate-200">{fmtMoneda(anticipoMes0)}</td>
@@ -251,7 +251,7 @@ export const PropuestaInversionPrint: React.FC<PropuestaInversionPrintProps> = (
                   <tr key={f.nroMes} className={esPosesion ? 'font-bold bg-indigo-50/50' : ''}>
                     <td className="py-1 px-2 text-center border-r border-slate-200">Cuota #{f.nroMes}</td>
                     <td className="py-1 px-2 text-center border-r border-slate-200">
-                      {formatFecha(fechaInicio, f.nroMes)}
+                      {formatFecha(fechaInicio, f.nroMes).fechaCorta}
                     </td>
                     <td className="py-1 px-2 text-right border-r border-slate-200">{fmtMoneda(f.cuotaInm)}</td>
                     <td className="py-1 px-2 text-right border-r border-slate-200">{fmtMoneda(f.gastosMes)}</td>
