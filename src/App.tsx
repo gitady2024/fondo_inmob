@@ -43,6 +43,7 @@ import { AjustesMayoresCostos } from './components/AjustesMayoresCostos';
 import { CuentaIndividual } from './components/CuentaIndividual';
 import { ResumenConsolidado } from './components/ResumenConsolidado';
 import { SupabaseModal } from './components/SupabaseModal';
+import { DossierModal } from './components/DossierModal';
 import { ModuloTecnico } from './components/ModuloTecnico';
 import { PortalInmobiliaria } from './components/PortalInmobiliaria';
 import { ContratoModal } from './components/ContratoModal';
@@ -358,6 +359,7 @@ export const App: React.FC = () => {
     };
   }, []);
   const [isContratoOpen, setIsContratoOpen] = useState<boolean>(false);
+  const [isDossierOpen, setIsDossierOpen] = useState<boolean>(false);
   const [isMensajesOpen, setIsMensajesOpen] = useState<boolean>(false);
   const [fondosList, setFondosList] = useState<FondoGuardado[]>(getStoredFondosSync);
   const [currentFondoId, setCurrentFondoId] = useState<string>(() => {
@@ -846,6 +848,22 @@ export const App: React.FC = () => {
     return (socioActual.anticipoMes0 / socioActual.totalAbonado) * 100;
   }, [socioActual]);
 
+  const flujoBaseDossier = useMemo(() => {
+    const posObjetivo = Math.round((currentFondo.params.cantidadCuotas || 36) / 3);
+    return calcularFlujoIndividual(
+      1,
+      currentFondo.params.costoDepto,
+      0,
+      currentFondo.params.cantidadCuotas,
+      'reducir_cuota',
+      gastosCalculados.recargoGastosPorCuota,
+      { activo: false, mes: 1, monto: 0, estrategia: 'reducir_cuota' },
+      posObjetivo,
+      gastosCalculados.pagoFinalGastos,
+      []
+    );
+  }, [currentFondo.params, gastosCalculados]);
+
   // Notificación Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -1190,7 +1208,7 @@ export const App: React.FC = () => {
         onNavigateApp={() => navigateTo('app')}
         onSignOut={currentUser ? handleSignOutAll : undefined}
         onOpenContrato={() => setIsContratoOpen(true)}
-        onPrint={() => window.print()}
+        onPrint={() => setIsDossierOpen(true)}
         onReset={handleResetCurrent}
         onOpenObrasAdmin={
           currentUser?.role === 'admin'
@@ -1214,7 +1232,7 @@ export const App: React.FC = () => {
       />
 
       {/* CONTENEDOR PRINCIPAL CON PADDING SUPERIOR PARA EL HEADER FIJO */}
-      <div className={`flex-1 w-full ${currentRoute === 'gestion-fiduciaria' ? 'max-w-7xl mx-auto px-2 sm:px-4 md:px-6' : 'max-w-7xl mx-auto px-3 sm:px-6 md:px-8'} pb-12 pt-16 sm:pt-20`}>
+      <div className={`flex-1 w-full ${currentRoute === 'gestion-fiduciaria' ? 'max-w-7xl mx-auto px-2 sm:px-4 md:px-6' : 'max-w-7xl mx-auto px-3 sm:px-6 md:px-8'} pb-12 pt-16 sm:pt-20 ${isDossierOpen ? 'print:hidden' : ''}`}>
         
         {/* ------------------------------------------------------------------ */}
         {/* ENTORNO 1: GESTIÓN FIDUCIARIA EN PÁGINA APARTE (/gestion-fiduciaria)*/}
@@ -1702,6 +1720,23 @@ export const App: React.FC = () => {
           datosTecnicos={currentFondo.datosTecnicos || DATOS_TECNICOS_DEFAULT}
           contratoPersonalizado={currentFondo.contratoPersonalizado}
           onSaveContrato={handleContratoChange}
+        />
+
+        {/* Modal Generador de Dossier Ejecutivo (Socio Aportante / Inversor Externo) */}
+        <DossierModal
+          isOpen={isDossierOpen}
+          onClose={() => setIsDossierOpen(false)}
+          fondoNombre={currentFondo.nombre}
+          proyectoActivo={currentFondo}
+          costoDepto={currentFondo.params.costoDepto}
+          cantidadCuotas={currentFondo.params.cantidadCuotas}
+          cantidadDeptos={currentFondo.params.cantidadDeptos}
+          fechaInicio={currentFondo.params.fechaInicio}
+          anticipoMes0={socioActual?.anticipoMes0 ?? anticiposNormalizados[0] ?? Math.round(currentFondo.params.costoDepto * 0.1)}
+          modalidadAnticipo={currentFondo.params.modalidadAnticipo}
+          flujoSimulado={socioActual || flujoBaseDossier}
+          flujoBaseSinAnticipo={flujoBaseDossier}
+          initialPerfil={currentUser?.role === 'socio' ? 'socio' : 'inversor'}
         />
 
         {/* Modal del Centro de Mensajes Fiduciarios */}

@@ -11,7 +11,7 @@ import type { FondoGuardado } from '../services/fondoService';
 import { ProyectosActivosCTA } from './ProyectosActivosCTA';
 import { ConversionHubCTA } from './ConversionHubCTA';
 import { PreinscripcionModal } from './PreinscripcionModal';
-import { PropuestaInversionPrint } from './PropuestaInversionPrint';
+import { DossierModal } from './DossierModal';
 import { InfoTooltip } from './common/InfoTooltip';
 import {
   trackSimuladorPaso1,
@@ -83,6 +83,7 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
 
   // Estado para el modal de preinscripción fiduciaria oficial
   const [modalPreinscripcionOpen, setModalPreinscripcionOpen] = useState(false);
+  const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [preinscripcionTarget, setPreinscripcionTarget] = useState<{
     nombre: string;
     id?: string;
@@ -310,21 +311,7 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
 
   return (
     <div id="propuesta-imprimible" className="space-y-6">
-      {/* Dossier Ejecutivo Imprimible (solo visible en impresión / PDF) */}
-      <PropuestaInversionPrint
-        fondoNombre={fondoNombre}
-        proyectoActivo={proyectoActivo}
-        costoDepto={costoDepto}
-        cantidadCuotas={cantidadCuotas}
-        cantidadDeptos={cantidadDeptos}
-        fechaInicio={fechaInicio}
-        anticipoMes0={anticipoMes0}
-        modalidadAnticipo={modalidadAnticipo}
-        flujoSimulado={flujoSimulado}
-        flujoBaseSinAnticipo={flujoBaseSinAnticipo}
-      />
-
-      <div className="space-y-6 print:hidden">
+      <div className={`space-y-6 ${isDossierOpen ? 'print:hidden' : ''}`}>
       
       {/* 1. Header con Badge y Acciones Rápidas */}
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-xl">
@@ -1431,10 +1418,10 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => setIsDossierOpen(true)}
             className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
-            <span>🖨️ Imprimir / Guardar en PDF</span>
+            <span>🖨️ Imprimir / Guardar Dossier PDF</span>
           </button>
           <button
             type="button"
@@ -1460,6 +1447,21 @@ export const SimuladorSocio: React.FC<SimuladorSocioProps> = ({
         anticipoEstimado={preinscripcionTarget.anticipo}
       />
 
+      <DossierModal
+        isOpen={isDossierOpen}
+        onClose={() => setIsDossierOpen(false)}
+        fondoNombre={fondoNombre}
+        proyectoActivo={proyectoActivo}
+        costoDepto={costoDepto}
+        cantidadCuotas={cantidadCuotas}
+        cantidadDeptos={cantidadDeptos}
+        fechaInicio={fechaInicio}
+        anticipoMes0={anticipoMes0}
+        modalidadAnticipo={modalidadAnticipo}
+        flujoSimulado={flujoSimulado}
+        flujoBaseSinAnticipo={flujoBaseSinAnticipo}
+        initialPerfil="inversor"
+      />
     </div>
   );
 };
