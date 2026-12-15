@@ -30,6 +30,8 @@ import { PLANTILLAS_PREDEFINIDAS } from '../services/fondoService';
 import type { UserProfile } from '../types/auth';
 import { ObrasEnMarcha } from './ObrasEnMarcha';
 import { PreinscripcionModal } from './PreinscripcionModal';
+import { PropuestaInversionPrint } from './PropuestaInversionPrint';
+import { calcularGastos, calcularFlujoIndividual } from '../utils/calculations';
 import { trackSimuladorInicio, trackClicAgendarEntrevista } from '../services/analyticsService';
 
 interface LandingPageProps {
@@ -157,8 +159,59 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
+  const proyectoActivo =
+    proyectosDisponibles.find((p) => p.id === proyectoActivoId) || proyectosDisponibles[0];
+  const anticipoActivo =
+    (proyectoActivo?.anticipos && proyectoActivo.anticipos[0]) ||
+    Math.round((proyectoActivo?.params?.costoDepto || 75000) * 0.1);
+  const gastosProyectoActivo = calcularGastos(
+    proyectoActivo.params,
+    proyectoActivo.gastos,
+    proyectoActivo.params.cantidadDeptos || 10
+  );
+  const cuotaPosesionActivo = Math.round((proyectoActivo.params.cantidadCuotas || 36) / 3);
+  const flujoProyectoActivo = calcularFlujoIndividual(
+    1,
+    proyectoActivo.params.costoDepto,
+    anticipoActivo,
+    proyectoActivo.params.cantidadCuotas,
+    proyectoActivo.params.modalidadAnticipo || 'reducir_cuota',
+    gastosProyectoActivo.recargoGastosPorCuota,
+    { activo: false, mes: 1, monto: 0, estrategia: 'reducir_cuota' },
+    cuotaPosesionActivo,
+    gastosProyectoActivo.pagoFinalGastos,
+    proyectoActivo.ajustes || []
+  );
+  const flujoBaseProyectoActivo = calcularFlujoIndividual(
+    1,
+    proyectoActivo.params.costoDepto,
+    0,
+    proyectoActivo.params.cantidadCuotas,
+    'reducir_cuota',
+    gastosProyectoActivo.recargoGastosPorCuota,
+    { activo: false, mes: 1, monto: 0, estrategia: 'reducir_cuota' },
+    cuotaPosesionActivo,
+    gastosProyectoActivo.pagoFinalGastos,
+    []
+  );
+
   return (
-    <div className="w-full text-slate-100 relative pb-28 sm:pb-16">
+    <div className="w-full text-slate-100 relative pb-28 sm:pb-16 print:pb-0">
+      {/* Dossier Ejecutivo Imprimible (solo visible en impresión / PDF) */}
+      <PropuestaInversionPrint
+        fondoNombre={proyectoActivo.nombre}
+        proyectoActivo={proyectoActivo}
+        costoDepto={proyectoActivo.params.costoDepto}
+        cantidadCuotas={proyectoActivo.params.cantidadCuotas}
+        cantidadDeptos={proyectoActivo.params.cantidadDeptos}
+        fechaInicio={proyectoActivo.params.fechaInicio}
+        anticipoMes0={anticipoActivo}
+        modalidadAnticipo={proyectoActivo.params.modalidadAnticipo || 'reducir_cuota'}
+        flujoSimulado={flujoProyectoActivo}
+        flujoBaseSinAnticipo={flujoBaseProyectoActivo}
+      />
+
+      <div className="print:hidden">
       {/* FAB Flotante: Agendar Entrevista (ubicado a la izquierda para no solaparse jamás con el Asesor IA) */}
       <a
         id="btn-flotante-calendar"
@@ -563,6 +616,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         cuotaEstimada={preinscripcionTarget.cuota}
         anticipoEstimado={preinscripcionTarget.anticipo}
       />
+      </div>
     </div>
   );
 };
