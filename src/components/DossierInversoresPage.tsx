@@ -69,6 +69,27 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
     return () => clearTimeout(timer);
   }, [autoPrint, onAutoPrintConsumed]);
 
+  // Scroll-spy automático para resaltar la sección visible en la barra izquierda al desplazarse
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0 && visible[0].target.id) {
+          setSeccionActiva(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-140px 0px -55% 0px', threshold: 0.05 }
+    );
+    SECCIONES_INDICE.forEach((sec) => {
+      const el = document.getElementById(sec.id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+
   const proyectoFamily =
     proyectos.find((p) => p.nombre.toLowerCase().includes('family homes')) ||
     proyectos.find((p) => p.id === proyectoActivoId) ||
