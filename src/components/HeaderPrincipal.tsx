@@ -18,7 +18,8 @@ import {
   Sparkles,
   MessageSquare,
   Database,
-  Building2
+  Building2,
+  FileText
 } from 'lucide-react';
 import { trackSimuladorInicio } from '../services/analyticsService';
 

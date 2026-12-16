@@ -45,11 +45,11 @@ export const PropuestaInversionPrint: React.FC<PropuestaInversionPrintProps> = (
   const etapas = dt.etapas || [];
   const avancePromedio =
     etapas.length > 0
-      ? Math.round(etapas.reduce((acc, e) => acc + (e.porcentajeAvance || 0), 0) / etapas.length)
+      ? Math.round(etapas.reduce((acc, e) => acc + (e.porcentajeReal || 0), 0) / etapas.length)
       : 0;
   const etapaActual =
-    etapas.find((e) => e.estado === 'en_curso') ||
-    etapas.find((e) => (e.porcentajeAvance || 0) < 100) ||
+    etapas.find((e) => e.estado === 'en_progreso') ||
+    etapas.find((e) => (e.porcentajeReal || 0) < 100) ||
     etapas[0];
 
   const unidades = perfil === 'inversor' ? Math.max(1, unidadesInversor) : 1;

@@ -6,7 +6,6 @@ import {
   Calendar,
   CheckCircle2,
   DollarSign,
-  Download,
   FileSpreadsheet,
   FileText,
   HardHat,
@@ -86,12 +85,12 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
   const etapas = proyectoFamily?.datosTecnicos?.etapas || [];
   const avanceCalculado =
     etapas.length > 0
-      ? Math.round(etapas.reduce((acc, e) => acc + (e.porcentajeAvance || 0), 0) / etapas.length)
+      ? Math.round(etapas.reduce((acc, e) => acc + (e.porcentajeReal || 0), 0) / etapas.length)
       : 30;
   const avanceCertificado = avanceCalculado > 0 ? avanceCalculado : 30;
 
   const gastosProyecto = proyectoFamily
-    ? calcularGastos(proyectoFamily.params, proyectoFamily.gastos, cantidadDeptos)
+    ? calcularGastos(costoDepto, proyectoFamily.gastos, cantidadCuotas)
     : { recargoGastosPorCuota: 60, pagoFinalGastos: 600 };
 
   const flujoUnitario = calcularFlujoIndividual(
