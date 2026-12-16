@@ -2,10 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Share2, Mail, Link2, Check, ChevronDown, MessageCircle } from 'lucide-react';
 import {
   buildDossierWhatsAppUrl,
-  buildDossierMailtoUrl,
   copyDossierUrl,
   getDossierShareUrl
 } from '../utils/dossierShare';
+import { DossierEmailModal } from './DossierEmailModal';
 
 interface DossierShareButtonsProps {
   variant?: 'inline' | 'dropdown';
@@ -27,6 +27,7 @@ export const DossierShareButtons: React.FC<DossierShareButtonsProps> = ({
 }) => {
   const [copiado, setCopiado] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -42,7 +43,6 @@ export const DossierShareButtons: React.FC<DossierShareButtonsProps> = ({
 
   const dossierUrl = getDossierShareUrl();
   const waUrl = buildDossierWhatsAppUrl(dossierUrl);
-  const mailtoUrl = buildDossierMailtoUrl(dossierUrl);
 
   const handleCopy = async () => {
     const ok = await copyDossierUrl(dossierUrl);
@@ -78,14 +78,17 @@ export const DossierShareButtons: React.FC<DossierShareButtonsProps> = ({
               <WhatsAppIcon className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Enviar por WhatsApp</span>
             </a>
-            <a
-              href={mailtoUrl}
-              onClick={() => setMenuOpen(false)}
-              className="w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white hover:bg-indigo-500/15 flex items-center gap-2.5 transition"
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setEmailModalOpen(true);
+              }}
+              className="w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white hover:bg-indigo-500/15 flex items-center gap-2.5 transition cursor-pointer"
             >
               <Mail className="w-4 h-4 text-indigo-400 shrink-0" />
               <span>Enviar por Email</span>
-            </a>
+            </button>
             <button
               type="button"
               onClick={async () => {
@@ -108,6 +111,11 @@ export const DossierShareButtons: React.FC<DossierShareButtonsProps> = ({
             </button>
           </div>
         )}
+        <DossierEmailModal
+          isOpen={emailModalOpen}
+          onClose={() => setEmailModalOpen(false)}
+          dossierUrl={dossierUrl}
+        />
       </div>
     );
   }
@@ -128,15 +136,16 @@ export const DossierShareButtons: React.FC<DossierShareButtonsProps> = ({
       </a>
 
       {/* Enviar por Email */}
-      <a
-        href={mailtoUrl}
+      <button
+        type="button"
+        onClick={() => setEmailModalOpen(true)}
         title="Enviar Dossier por Email"
         aria-label="Enviar por Email"
-        className="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap"
+        className="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap"
       >
         <Mail className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
         <span className="hidden md:inline">Enviar por Email</span>
-      </a>
+      </button>
 
       {/* Copiar Link */}
       <button
@@ -170,6 +179,12 @@ export const DossierShareButtons: React.FC<DossierShareButtonsProps> = ({
           ¡Copiado!
         </span>
       )}
+
+      <DossierEmailModal
+        isOpen={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        dossierUrl={dossierUrl}
+      />
     </div>
   );
 };

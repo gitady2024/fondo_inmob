@@ -5,7 +5,8 @@ const require = createRequire(import.meta.url);
 const {
   obtenerDestinatariosCambioCuenta,
   construirEmailCambioCuenta,
-  notificarCambioCuenta
+  notificarCambioCuenta,
+  enviarDossierPorEmail
 } = require('./notificacionesEngine.cjs');
 
 describe('notificacionesEngine - Notificación simultánea Usuario + Admin', () => {
@@ -103,5 +104,41 @@ describe('notificacionesEngine - Notificación simultánea Usuario + Admin', () 
     expect(mailArgs.to).toContain('emprendigital2017@gmail.com');
     expect(mailArgs.to).toContain('socio7@test.com');
     expect(mailArgs.to).toContain('admin@inverfondo.com');
+  });
+
+  it('envía el Dossier para Inversores en HTML/texto, registra en DB.dossierEnvios y filtra honeypot', async () => {
+    const DB: any = {};
+    const spamRes = await enviarDossierPorEmail({ email: 'bot@spam.com', honeypot: 'http://spam' }, null, DB, 'ip-test-1');
+    expect(spamRes.ok).toBe(true);
+    expect(spamRes.spamFiltered).toBe(true);
+
+    const invalid = await enviarDossierPorEmail({ email: 'invalido' }, null, DB, 'ip-test-1');
+    expect(invalid.ok).toBe(false);
+
+    const sendMock = vi.fn().mockResolvedValue({ messageId: 'dossier-1' });
+    const res = await enviarDossierPorEmail(
+      {
+        email: 'Inversor@Empresa.com',
+        nombre: 'Carlos',
+        mensaje: 'Te envío la propuesta para 2 unidades.',
+        dossierUrl: 'https://inverfondo.com/dossier'
+      },
+      sendMock,
+      DB,
+      'ip-test-1'
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.sentTo).toBe('inversor@empresa.com');
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const args = sendMock.mock.calls[0][0];
+    expect(args.to).toBe('inversor@empresa.com');
+    expect(args.subject).toBe('Dossier para Inversores — Inverfondo | Inversión Fiduciaria Inmobiliaria');
+    expect(args.text).toContain('Hola Carlos,');
+    expect(args.text).toContain('https://inverfondo.com/dossier');
+    expect(args.html).toContain('Ver Dossier Online / Descargar PDF');
+    expect(args.html).toContain('Family Homes La Lucía');
+    expect(DB.dossierEnvios).toHaveLength(1);
+    expect(DB.dossierEnvios[0].email).toBe('inversor@empresa.com');
   });
 });

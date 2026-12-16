@@ -39,7 +39,7 @@ const {
   elegirUnidadPorPartner,
   registrarInteresadoMandato
 } = require('./inmobiliariaEngine.cjs');
-const { notificarCambioCuenta } = require('./notificacionesEngine.cjs');
+const { notificarCambioCuenta, enviarDossierPorEmail } = require('./notificacionesEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -1091,6 +1091,19 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/notificaciones/historial' && method === 'GET') {
       return sendJson(res, 200, DB.historialNotificaciones || []);
+    }
+
+    if ((pathname === '/api/send-dossier' || pathname === '/api/dossier/enviar-email') && method === 'POST') {
+      const body = await parseJsonBody(req);
+      const clientIp =
+        String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'global')
+          .split(',')[0]
+          .trim() || 'global';
+      const resultado = await enviarDossierPorEmail(body, null, DB, clientIp);
+      if (resultado.ok && !resultado.spamFiltered) {
+        saveDatabaseAtomic(DB);
+      }
+      return sendJson(res, resultado.statusCode || (resultado.ok ? 200 : 400), resultado);
     }
 
     // -----------------------------------------------------------------------

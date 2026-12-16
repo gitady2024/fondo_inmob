@@ -1110,6 +1110,35 @@ export function getSocioEmailFromLocalStorage(socioId?: number): string {
   return '';
 }
 
+export async function apiSendDossierEmail(payload: {
+  email: string;
+  nombre?: string;
+  mensaje?: string;
+  dossierUrl: string;
+  honeypot?: string;
+}): Promise<{ ok: boolean; sentTo?: string; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/send-dossier`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok) {
+      return {
+        ok: false,
+        error: data?.error || `No se pudo enviar el correo (HTTP ${res.status}).`
+      };
+    }
+    return { ok: true, sentTo: data.sentTo || payload.email };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err?.message || 'Error de conexión al intentar enviar el dossier.'
+    };
+  }
+}
+
 export function apiNotificarCambioCuenta(evento: CambioCuentaNotificacion): void {
   if (evento.isGuest || !evento.usuarioEmail) return;
   try {
