@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Mail, Send, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { apiSendDossierEmail } from '../services/apiClient';
 import { getDossierShareUrl } from '../utils/dossierShare';
@@ -84,16 +85,16 @@ export const DossierEmailModal: React.FC<DossierEmailModalProps> = ({
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 no-print print:hidden"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto no-print print:hidden"
       onClick={handleResetAndClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="dossier-email-modal-title"
     >
       <div
-        className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden"
+        className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera */}
@@ -239,4 +240,9 @@ export const DossierEmailModal: React.FC<DossierEmailModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };
