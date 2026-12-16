@@ -44,6 +44,7 @@ import { CuentaIndividual } from './components/CuentaIndividual';
 import { ResumenConsolidado } from './components/ResumenConsolidado';
 import { SupabaseModal } from './components/SupabaseModal';
 import { DossierModal } from './components/DossierModal';
+import { DossierInversoresPage } from './components/DossierInversoresPage';
 import { ModuloTecnico } from './components/ModuloTecnico';
 import { PortalInmobiliaria } from './components/PortalInmobiliaria';
 import { ContratoModal } from './components/ContratoModal';
@@ -127,8 +128,8 @@ export const App: React.FC = () => {
     setToastMessage('👋 Sesión cerrada correctamente.');
   }, [handleSupabaseSignOut, setDevUser]);
 
-  // Detección de ruta inicial: Separación de entornos (/ vs /obras vs /app vs /obra o /obra-detalle vs /gestion-fiduciaria)
-  const getInitialRoute = (): 'landing' | 'app' | 'obra-detalle' | 'obras' | 'gestion-fiduciaria' => {
+  // Detección de ruta inicial: Separación de entornos (/ vs /dossier vs /obras vs /app vs /obra o /obra-detalle vs /gestion-fiduciaria)
+  const getInitialRoute = (): 'landing' | 'app' | 'obra-detalle' | 'obras' | 'gestion-fiduciaria' | 'dossier' => {
     if (typeof window === 'undefined') return 'landing';
     const path = window.location.pathname.toLowerCase();
     const hash = window.location.hash.toLowerCase();
@@ -139,6 +140,9 @@ export const App: React.FC = () => {
       hash.includes('/admin')
     ) {
       return 'gestion-fiduciaria';
+    }
+    if (path.includes('/dossier') || hash.includes('/dossier')) {
+      return 'dossier';
     }
     if (path.includes('/obras') || hash.includes('/obras') || hash.includes('obras-en-marcha')) {
       return 'obras';
@@ -157,7 +161,8 @@ export const App: React.FC = () => {
     return 'landing';
   };
 
-  const [currentRoute, setCurrentRoute] = useState<'landing' | 'app' | 'obra-detalle' | 'obras' | 'gestion-fiduciaria'>(getInitialRoute);
+  const [currentRoute, setCurrentRoute] = useState<'landing' | 'app' | 'obra-detalle' | 'obras' | 'gestion-fiduciaria' | 'dossier'>(getInitialRoute);
+  const [dossierAutoPrint, setDossierAutoPrint] = useState<boolean>(false);
   const [obraDetalleId, setObraDetalleId] = useState<string | undefined>(() => {
     if (typeof window === 'undefined') return undefined;
     try {
@@ -172,7 +177,7 @@ export const App: React.FC = () => {
   // Navegación fluida entre la landing pública (/), la página de obras (/obras), el detalle de obra (/obra), el portal del socio (/app) y la gestión fiduciaria (/gestion-fiduciaria)
   const navigateTo = useCallback(
     (
-      route: 'landing' | 'app' | 'obra-detalle' | 'obras' | 'gestion-fiduciaria',
+      route: 'landing' | 'app' | 'obra-detalle' | 'obras' | 'gestion-fiduciaria' | 'dossier',
       options?: { openLoginRole?: UserRole; guestSim?: boolean; obraId?: string }
     ) => {
       setCurrentRoute(route);
@@ -182,6 +187,8 @@ export const App: React.FC = () => {
       const targetPath =
         route === 'landing'
           ? '/'
+          : route === 'dossier'
+          ? '/dossier'
           : route === 'gestion-fiduciaria'
           ? '/gestion-fiduciaria'
           : route === 'app'
@@ -195,6 +202,8 @@ export const App: React.FC = () => {
       const hashTarget =
         route === 'landing'
           ? '#/'
+          : route === 'dossier'
+          ? '#/dossier'
           : route === 'gestion-fiduciaria'
           ? '#/gestion-fiduciaria'
           : route === 'app'
@@ -1195,6 +1204,10 @@ export const App: React.FC = () => {
         unreadCount={unreadCount}
         onNavigateLanding={() => navigateTo('landing')}
         onNavigateObras={() => navigateTo('obras')}
+        onNavigateDossier={() => {
+          setDossierAutoPrint(false);
+          navigateTo('dossier');
+        }}
         onNavigateGestionFiduciaria={() => navigateTo('gestion-fiduciaria')}
         onNavigateSection={handleNavigateSection}
         onStartSimulation={(proyecto) => {
@@ -1377,6 +1390,20 @@ export const App: React.FC = () => {
               anticipoEstimado={preinscripcionTarget.anticipo}
             />
           </>
+        ) : currentRoute === 'dossier' ? (
+          <DossierInversoresPage
+            proyectos={fondosList.filter((f) => !esSimulacion(f))}
+            proyectoActivoId={currentFondoId}
+            onVolverInicio={() => navigateTo('landing')}
+            onStartSimulation={(proyecto) => {
+              handleIniciarNuevaSimulacion(proyecto ? { obraBase: proyecto } : undefined);
+            }}
+            onOpenObraDetalle={(obraId) => {
+              navigateTo('obra-detalle', { obraId });
+            }}
+            autoPrint={dossierAutoPrint}
+            onAutoPrintConsumed={() => setDossierAutoPrint(false)}
+          />
         ) : currentRoute === 'landing' ? (
           <LandingPage
             proyectos={fondosList}
@@ -1412,8 +1439,12 @@ export const App: React.FC = () => {
               handleIniciarNuevaSimulacion(proyecto ? { obraBase: proyecto } : undefined);
             }}
             onOpenContrato={() => setIsContratoOpen(true)}
-            onPrint={() => window.print()}
+            onPrint={() => setIsDossierOpen(true)}
             onReset={handleResetCurrent}
+            onNavigateDossier={(autoPrint) => {
+              setDossierAutoPrint(Boolean(autoPrint));
+              navigateTo('dossier');
+            }}
             onOpenObrasAdmin={
               currentUser?.role === 'admin'
                 ? () => {

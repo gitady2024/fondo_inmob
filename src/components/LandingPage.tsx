@@ -62,6 +62,8 @@ interface LandingPageProps {
   onNavigateObras?: () => void;
   /** Callback para navegar a la plataforma / backoffice (/app) */
   onNavigateApp?: () => void;
+  /** Callback para abrir la vista interactiva del Dossier para Inversores (/dossier) */
+  onNavigateDossier?: (autoPrint?: boolean) => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
@@ -82,7 +84,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onSignOut,
   onDeleteObra,
   onNavigateObras,
-  onNavigateApp
+  onNavigateApp,
+  onNavigateDossier
 }) => {
   const [modalPreinscripcionOpen, setModalPreinscripcionOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -232,6 +235,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span>Agendar Videollamada</span>
           </a>
         </div>
+
+        {onNavigateDossier && (
+          <div className="pt-1 flex justify-center">
+            <button
+              type="button"
+              id="hero-cta-dossier-pdf"
+              onClick={() => onNavigateDossier(false)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-950/70 hover:bg-slate-800/90 border border-slate-700/80 hover:border-emerald-500/40 text-xs sm:text-sm font-semibold text-emerald-300 hover:text-emerald-200 transition cursor-pointer"
+            >
+              <FileText className="w-4 h-4 text-emerald-400" />
+              <span>Ver Dossier para Inversores (PDF)</span>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ==================================================================== */}
@@ -515,6 +533,47 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <p className="text-slate-300 text-xs sm:text-sm max-w-2xl mx-auto leading-relaxed">
             Nuestro modelo está estructurado bajo las normativas de <strong>Fideicomiso (Art. 1666 CCCN)</strong> y <strong>Cesión de Posición Contractual (Art. 1614 CCCN)</strong>. Tu capital está blindado legalmente y separado del patrimonio de la desarrolladora.
           </p>
+
+          {/* NUEVA SECCIÓN COMPACTA: DOSSIER EJECUTIVO PARA INVERSORES */}
+          {onNavigateDossier && (
+            <div className="pt-2">
+              <div className="bg-slate-900/70 border border-indigo-500/30 rounded-3xl p-5 sm:p-7 max-w-3xl mx-auto text-left flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-xl">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider">
+                    <FileText className="w-3 h-3" />
+                    <span>Documentación Institucional</span>
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-extrabold text-white">
+                    Dossier Ejecutivo para Inversores
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed max-w-xl">
+                    Consultá en un solo documento la <strong>comparativa vs. Crédito UVA</strong>, el <strong>marco legal Art. 1666 y 1614 CCCN</strong>, la ficha completa de <strong>Family Homes La Lucía</strong> y los <strong>escenarios de inversión</strong> (Ahorrista e Inversor Multi-Unidad).
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 w-full md:w-auto shrink-0">
+                  <button
+                    type="button"
+                    id="landing-btn-leer-dossier"
+                    onClick={() => onNavigateDossier(false)}
+                    className="w-full md:w-48 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 cursor-pointer transition"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Leer Dossier Online</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="landing-btn-descargar-dossier-pdf"
+                    onClick={() => onNavigateDossier(true)}
+                    className="w-full md:w-48 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 hover:text-amber-200 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>Descargar PDF</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="pt-4">
             <div className="bg-slate-900/90 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl max-w-2xl mx-auto space-y-4">

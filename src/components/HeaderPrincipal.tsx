@@ -24,11 +24,12 @@ import { trackSimuladorInicio } from '../services/analyticsService';
 
 export interface HeaderPrincipalProps {
   user: UserProfile | null;
-  currentRoute?: 'landing' | 'obras' | 'obra-detalle' | 'app' | 'gestion-fiduciaria';
+  currentRoute?: 'landing' | 'obras' | 'obra-detalle' | 'app' | 'gestion-fiduciaria' | 'dossier';
   proyectoActivoId?: string;
   unreadCount?: number;
   onNavigateLanding: () => void;
   onNavigateObras: () => void;
+  onNavigateDossier?: () => void;
   onNavigateSection: (sectionId: string) => void;
   onStartSimulation: (proyecto?: any) => void;
   onOpenLogin: (role?: UserRole) => void;
@@ -52,6 +53,7 @@ export const HeaderPrincipal: React.FC<HeaderPrincipalProps> = ({
   unreadCount = 0,
   onNavigateLanding,
   onNavigateObras,
+  onNavigateDossier,
   onNavigateSection,
   onStartSimulation,
   onOpenLogin,
@@ -185,6 +187,21 @@ export const HeaderPrincipal: React.FC<HeaderPrincipalProps> = ({
             >
               Seguridad Legal
             </button>
+            {onNavigateDossier && (
+              <button
+                type="button"
+                id="nav-link-dossier-inversores"
+                onClick={onNavigateDossier}
+                className={`transition cursor-pointer flex items-center gap-1.5 ${
+                  currentRoute === 'dossier'
+                    ? 'text-emerald-400 font-bold'
+                    : 'text-emerald-300 hover:text-emerald-200'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Dossier Inversores</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -593,6 +610,24 @@ export const HeaderPrincipal: React.FC<HeaderPrincipalProps> = ({
                     <div className="flex flex-col">
                       <span className="font-semibold">Contrato Tripartito</span>
                       <span className="text-[10px] text-slate-400">Modelo marco y descarga</span>
+                    </div>
+                  </button>
+                )}
+
+                {onNavigateDossier && (
+                  <button
+                    type="button"
+                    id="menu-link-dossier-inversores"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      onNavigateDossier();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:text-white hover:bg-emerald-600/15 flex items-center gap-2.5 transition cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-emerald-300">Dossier Inversores</span>
+                      <span className="text-[10px] text-slate-400">Vista interactiva + descarga PDF</span>
                     </div>
                   </button>
                 )}

@@ -60,6 +60,8 @@ html, body {
   }
   #propuesta-dossier-print,
   #propuesta-dossier-print *,
+  #dossier-inversores-view,
+  #dossier-inversores-view *,
   #propuesta-imprimible,
   #propuesta-imprimible *,
   #seccionCuentaIndividual,
@@ -67,10 +69,37 @@ html, body {
     color: #111827 !important;
     box-shadow: none !important;
   }
+  #dossier-inversores-view,
+  #dossier-inversores-view section,
+  #dossier-inversores-view div {
+    background-color: #ffffff !important;
+    background-image: none !important;
+    border-color: #cbd5e1 !important;
+    -webkit-text-fill-color: #111827 !important;
+  }
+  #dossier-inversores-view h1,
+  #dossier-inversores-view h2,
+  #dossier-inversores-view h3,
+  #dossier-inversores-view strong {
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+  }
+  #dossier-inversores-view p,
+  #dossier-inversores-view span,
+  #dossier-inversores-view td,
+  #dossier-inversores-view li {
+    color: #334155 !important;
+  }
+  #dossier-inversores-view th,
+  #dossier-inversores-view thead tr,
   #propuesta-dossier-print th,
   #propuesta-dossier-print thead tr {
     background-color: #f1f5f9 !important;
+    color: #0f172a !important;
   }
+  #dossier-inversores-view table,
+  #dossier-inversores-view th,
+  #dossier-inversores-view td,
   #propuesta-imprimible table,
   #propuesta-imprimible th,
   #propuesta-imprimible td,
@@ -79,6 +108,17 @@ html, body {
   #seccionCuentaIndividual th,
   #seccionCuentaIndividual td {
     border-color: #cbd5e1 !important;
+  }
+  .dossier-section-print {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    margin-bottom: 0 !important;
+  }
+  .dossier-section-print:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
   #seccionCuentaIndividual {
     width: 100% !important;
