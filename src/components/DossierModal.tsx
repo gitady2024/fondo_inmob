@@ -4,6 +4,7 @@ import type { FondoGuardado } from '../services/fondoService';
 import type { FlujoSocioCalculado, ModalidadAnticipo } from '../types/fondo';
 import type { PerfilDossier } from '../utils/dossierMetrics';
 import { PropuestaInversionPrint } from './PropuestaInversionPrint';
+import { DossierShareButtons } from './DossierShareButtons';
 
 interface DossierModalProps {
   isOpen: boolean;
@@ -90,7 +91,8 @@ export const DossierModal: React.FC<DossierModalProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              <DossierShareButtons variant="inline" />
               <button
                 type="button"
                 onClick={() => window.print()}

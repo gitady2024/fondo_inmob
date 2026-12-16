@@ -120,6 +120,11 @@ html, body {
     page-break-after: auto !important;
     break-after: auto !important;
   }
+  #dossier-inversores-view .no-print,
+  #dossier-inversores-view .print\:hidden,
+  .no-print {
+    display: none !important;
+  }
   #seccionCuentaIndividual {
     width: 100% !important;
     border: none !important;

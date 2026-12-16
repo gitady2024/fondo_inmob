@@ -30,6 +30,7 @@ import { PLANTILLAS_PREDEFINIDAS } from '../services/fondoService';
 import type { UserProfile } from '../types/auth';
 import { ObrasEnMarcha } from './ObrasEnMarcha';
 import { PreinscripcionModal } from './PreinscripcionModal';
+import { DossierShareButtons } from './DossierShareButtons';
 import { trackSimuladorInicio, trackClicAgendarEntrevista } from '../services/analyticsService';
 
 interface LandingPageProps {
@@ -237,7 +238,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {onNavigateDossier && (
-          <div className="pt-1 flex justify-center">
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               id="hero-cta-dossier-pdf"
@@ -248,6 +249,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <span>Ver Dossier para Inversores (PDF)</span>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </button>
+            <DossierShareButtons variant="dropdown" />
           </div>
         )}
       </section>
@@ -570,6 +572,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <Printer className="w-4 h-4" />
                     <span>Descargar PDF</span>
                   </button>
+                  <div className="flex justify-center md:justify-stretch">
+                    <DossierShareButtons variant="dropdown" buttonLabel="Compartir Dossier" />
+                  </div>
                 </div>
               </div>
             </div>

@@ -25,6 +25,7 @@ import {
 import type { FondoGuardado } from '../services/fondoService';
 import { calcularFlujoIndividual, calcularGastos, fmtMoneda } from '../utils/calculations';
 import { calcularMetricasDossier } from '../utils/dossierMetrics';
+import { DossierShareButtons } from './DossierShareButtons';
 
 interface DossierInversoresPageProps {
   proyectos?: FondoGuardado[];
@@ -147,19 +148,19 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
 
   return (
     <div id="dossier-inversores-view" className="w-full text-slate-100 pb-16 print:pb-0">
-      {/* BARRA SUPERIOR STICKY DE NAVEGACIÓN Y DESCARGA PDF */}
-      <div className="sticky top-16 sm:top-[68px] z-30 mb-6 bg-slate-950/95 backdrop-blur-xl border border-slate-800 rounded-2xl p-3 sm:px-5 shadow-xl print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* BARRA SUPERIOR STICKY DE NAVEGACIÓN, COMPARTIR Y DESCARGA PDF */}
+      <div className="sticky top-16 sm:top-[68px] z-30 mb-6 bg-slate-950/95 backdrop-blur-xl border border-slate-800 rounded-2xl p-3 sm:px-5 shadow-xl no-print print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onVolverInicio}
-              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
+              className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Volver al Inicio</span>
             </button>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400">
+            <div className="hidden xl:flex items-center gap-2 text-xs text-slate-400">
               <FileText className="w-4 h-4 text-emerald-400" />
               <span className="font-bold text-white">Dossier Ejecutivo para Inversores</span>
               <span className="text-slate-600">•</span>
@@ -167,15 +168,20 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            id="btn-dossier-print-pdf"
-            onClick={() => window.print()}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-emerald-600/25 cursor-pointer transition"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Descargar / Imprimir PDF</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <DossierShareButtons variant="inline" />
+
+            <button
+              type="button"
+              id="btn-dossier-print-pdf"
+              onClick={() => window.print()}
+              className="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 cursor-pointer transition"
+            >
+              <Printer className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Descargar / Imprimir PDF</span>
+              <span className="sm:hidden">PDF</span>
+            </button>
+          </div>
         </div>
 
         {/* Navegación rápida horizontal en mobile/tablet */}
