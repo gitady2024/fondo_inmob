@@ -178,7 +178,7 @@ function escapeHtml(str = '') {
 }
 
 function construirHtmlDossierEmail({ saludo, notaPersonal, dossierUrl }) {
-  const meetUrl = 'https://calendar.app.google/aacxfmLJk73KnyB39';
+  const meetUrl = 'https://calendar.app.google/RK4A7AcDY8dNk8ht8';
   const notaHtml = notaPersonal
     ? `<tr><td style="padding:0 28px 18px;"><div style="background-color:#fef3c7;border-left:4px solid #f59e0b;padding:12px 14px;border-radius:6px;color:#1e293b;font-size:14px;line-height:1.5;"><strong>Mensaje personal:</strong><br/>${escapeHtml(notaPersonal).replace(/\n/g, '<br/>')}</div></td></tr>`
     : '';
@@ -280,7 +280,7 @@ async function enviarDossierPorEmail(payload = {}, customSendMail = null, DB = n
     'Podés leerlo online o descargarlo en PDF desde este enlace:',
     dossierUrl,
     '',
-    'Agendá una videollamada de 15 minutos por Google Meet: https://calendar.app.google/aacxfmLJk73KnyB39',
+    'Agendá una videollamada de 15 minutos por Google Meet: https://calendar.app.google/RK4A7AcDY8dNk8ht8',
     '',
     'Saludos,',
     'Equipo Inverfondo'

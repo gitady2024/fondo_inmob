@@ -797,7 +797,7 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
               </button>
 
               <a
-                href="https://calendar.app.google/aacxfmLJk73KnyB39"
+                href="https://calendar.app.google/RK4A7AcDY8dNk8ht8"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2 text-xs sm:text-sm transition"

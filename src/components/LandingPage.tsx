@@ -166,7 +166,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* FAB Flotante: Agendar Entrevista (ubicado a la izquierda para no solaparse jamás con el Asesor IA) */}
       <a
         id="btn-flotante-calendar"
-        href="https://calendar.app.google/aacxfmLJk73KnyB39"
+        href="https://calendar.app.google/RK4A7AcDY8dNk8ht8"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Agendar entrevista de ingreso"
@@ -232,7 +232,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </button>
           
           <a
-            href="https://calendar.app.google/aacxfmLJk73KnyB39"
+            href="https://calendar.app.google/RK4A7AcDY8dNk8ht8"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackClicAgendarEntrevista('calendar')}
@@ -597,7 +597,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
                 <a
-                  href="https://calendar.app.google/aacxfmLJk73KnyB39"
+                  href="https://calendar.app.google/RK4A7AcDY8dNk8ht8"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackClicAgendarEntrevista('calendar')}

@@ -71,7 +71,7 @@ describe('preinscripcionService & conversion logic', () => {
   });
 
   it('valida que la URL de Google Calendar y el correo del Administrador estén correctamente configurados', () => {
-    expect(GOOGLE_CALENDAR_MEETING_URL).toBe('https://calendar.app.google/F42KejMd8DqM4E9W9');
+    expect(GOOGLE_CALENDAR_MEETING_URL).toBe('https://calendar.app.google/RK4A7AcDY8dNk8ht8');
     expect(ADMIN_EMAIL_DESTINATARIO).toBe('qdoblea@gmail.com');
   });
 });

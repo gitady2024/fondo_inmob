@@ -15,7 +15,7 @@ export interface DatosPreinscripcion {
 
 export const WHATSAPP_CONTACT_NUMBER = '+54 264 4132644';
 export const WHATSAPP_RAW_NUMBER = '5492644132644';
-export const GOOGLE_CALENDAR_MEETING_URL = 'https://calendar.app.google/F42KejMd8DqM4E9W9';
+export const GOOGLE_CALENDAR_MEETING_URL = 'https://calendar.app.google/RK4A7AcDY8dNk8ht8';
 export const ADMIN_EMAIL_DESTINATARIO = 'qdoblea@gmail.com';
 
 export const generarEnlaceWhatsApp = (
