@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sync:kb": "node scripts/syncChatbotKnowledge.cjs",
+    "prebuild": "node scripts/syncChatbotKnowledge.cjs",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "lint": "oxlint",

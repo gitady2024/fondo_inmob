@@ -4,8 +4,10 @@ import {
   type ChatMessage,
   consultarAsesorGeminiStream,
   getGeminiApiKey,
-  setGeminiApiKey
+  setGeminiApiKey,
+  syncChatbotKnowledgeFromServer
 } from '../services/geminiService';
+import { API_BASE_URL } from '../services/apiClient';
 import { WHATSAPP_RAW_NUMBER } from '../types/preinscripcion';
 import {
   X,
@@ -31,9 +33,10 @@ interface ChatbotAsesorProps {
 const PREGUNTAS_RAPIDAS = [
   '¿Cómo funciona el fideicomiso al costo?',
   'Tengo USD 20.000, ¿cuánto pago de cuota?',
+  '¿Dónde veo o descargo el Dossier para Inversores?',
+  '¿Cómo agendar una videollamada?',
   '¿Por qué es mejor que un crédito UVA?',
-  '¿Qué obras tienen disponibles hoy?',
-  'Quiero anotarme en Family Homes La Lucía'
+  '¿Qué obras tienen disponibles hoy?'
 ];
 
 export const ChatbotAsesor: React.FC<ChatbotAsesorProps> = ({
@@ -77,6 +80,12 @@ export const ChatbotAsesor: React.FC<ChatbotAsesorProps> = ({
     setHasCustomKey(Boolean(currentKey));
     setApiKeyInput(currentKey);
   }, [showConfigApiKey]);
+
+  useEffect(() => {
+    if (isOpen) {
+      syncChatbotKnowledgeFromServer(API_BASE_URL).catch(() => {});
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {

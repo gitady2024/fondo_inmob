@@ -40,6 +40,7 @@ const {
   registrarInteresadoMandato
 } = require('./inmobiliariaEngine.cjs');
 const { notificarCambioCuenta, enviarDossierPorEmail } = require('./notificacionesEngine.cjs');
+const { generarConocimientoChatbot, writeKnowledgeFile } = require('../scripts/syncChatbotKnowledge.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -1091,6 +1092,44 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/notificaciones/historial' && method === 'GET') {
       return sendJson(res, 200, DB.historialNotificaciones || []);
+    }
+
+    // -----------------------------------------------------------------------
+    // AGENTE SINCRONIZADOR DE CONOCIMIENTO DEL CHATBOT IA
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/chatbot/knowledge' && method === 'GET') {
+      const base = generarConocimientoChatbot(path.resolve(__dirname, '..'));
+      const obrasVivas = (Array.isArray(DB.fondos) ? DB.fondos : [])
+        .filter((f) => f && f.estadoPlan !== 'simulacion')
+        .map((f) => ({
+          id: f.id,
+          nombre: f.nombre,
+          estadoPlan: f.estadoPlan || 'activo',
+          costoDepto: f.params?.costoDepto || 75000,
+          cantidadCuotas: f.params?.cantidadCuotas || 36,
+          cantidadDeptos: f.params?.cantidadDeptos || 10,
+          direccion: f.datosTecnicos?.direccionObra || ''
+        }));
+      return sendJson(res, 200, {
+        ...base,
+        obrasVivas,
+        notasComerciales: Array.isArray(DB.chatbotNotas) ? DB.chatbotNotas : []
+      });
+    }
+
+    if (pathname === '/api/chatbot/sync' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      if (Array.isArray(body?.notasComerciales)) {
+        DB.chatbotNotas = body.notasComerciales.map((n) => String(n || '').trim()).filter(Boolean);
+        saveDatabaseAtomic(DB);
+      }
+      const { knowledge } = writeKnowledgeFile(path.resolve(__dirname, '..'));
+      return sendJson(res, 200, {
+        ok: true,
+        syncedAt: knowledge.syncedAt,
+        capacidades: knowledge.capacidadesActivas.length,
+        googleMeet: knowledge.enlacesOficiales.googleMeet
+      });
     }
 
     if ((pathname === '/api/send-dossier' || pathname === '/api/dossier/enviar-email') && method === 'POST') {

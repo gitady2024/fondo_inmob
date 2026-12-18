@@ -10,7 +10,7 @@ import type { FondoGuardado } from './fondoService';
 import type { MensajeDirecto } from '../types/mensajes';
 import type { PreinscripcionFondo } from '../types/preinscripcion';
 
-const API_BASE_URL = typeof window !== 'undefined' ? (window.location.origin) : '';
+export const API_BASE_URL = typeof window !== 'undefined' ? (window.location.origin) : '';
 const TOKEN_KEY = 'inverfondo_jwt_token';
 
 export const getToken = (): string | null => {

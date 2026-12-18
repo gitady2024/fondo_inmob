@@ -1,6 +1,43 @@
 import type { FondoGuardado } from './fondoService';
 import { fmtMoneda } from '../utils/calculations';
 import { WHATSAPP_RAW_NUMBER } from '../types/preinscripcion';
+import generatedKnowledge from '../data/chatbotKnowledge.generated.json';
+
+export interface ChatbotKnowledgeSnapshot {
+  version: string;
+  syncedAt: string;
+  enlacesOficiales: {
+    web: string;
+    dossier: string;
+    googleMeet: string;
+    infolegArt1666: string;
+    whatsappNumero: string;
+    emailSoporte: string;
+  };
+  capacidadesActivas: Array<{ id: string; nombre: string; activo: boolean; detalle: string }>;
+  novedadesRecientes: string[];
+  notasComerciales?: string[];
+}
+
+let liveKnowledgeSnapshot: ChatbotKnowledgeSnapshot = generatedKnowledge as ChatbotKnowledgeSnapshot;
+
+export const getChatbotKnowledgeSnapshot = (): ChatbotKnowledgeSnapshot => liveKnowledgeSnapshot;
+
+export async function syncChatbotKnowledgeFromServer(apiBaseUrl: string = ''): Promise<ChatbotKnowledgeSnapshot> {
+  if (typeof fetch !== 'function') return liveKnowledgeSnapshot;
+  try {
+    const res = await fetch(`${apiBaseUrl}/api/chatbot/knowledge`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.enlacesOficiales) {
+        liveKnowledgeSnapshot = data;
+      }
+    }
+  } catch {
+    // Fallback silencioso al JSON generado en build
+  }
+  return liveKnowledgeSnapshot;
+}
 
 export interface ChatMessage {
   id: string;
@@ -73,6 +110,15 @@ export const construirSystemPrompt = (
           .join('\n\n')
       : '• Proyecto Oficial: Family Homes La Lucia (36 meses) (Av. Roque Saenz Peña esquina 12 de Octubre, Santa Lucía. 10 deptos, USD 75.000 en dólares, 36 cuotas, 30% avance físico).';
 
+  const kb = getChatbotKnowledgeSnapshot();
+  const capacidadesText = (kb.capacidadesActivas || [])
+    .map((c) => `• ${c.nombre}: ${c.detalle}`)
+    .join('\n');
+  const notasText =
+    Array.isArray(kb.notasComerciales) && kb.notasComerciales.length > 0
+      ? `\nNOTAS COMERCIALES VIGENTES:\n${kb.notasComerciales.map((n) => `• ${n}`).join('\n')}\n`
+      : '';
+
   return `Eres el Asesor Virtual Fiduciario de "Inverfondo" (inverfondo.com).
 Tu misión es educar, asesorar, realizar simulaciones numéricas y guiar a potenciales inversores hacia la suscripción del fideicomiso al costo estricto de obra.
 
@@ -115,6 +161,14 @@ NORMAS Y CONDICIONES OPERATIVAS Y CONTRACTUALES OFICIALES (REGLAS OBLIGATORIAS):
    El sistema envía recordatorios automáticos por email 10 días antes del vencimiento de cada cuota y avisos de mora desde \`gestion.inverfondo@gmail.com\`. Desde el Portal del Socio (adaptado a PC y móvil), cada adherente visualiza su unidad preadjudicada, avance fotográfico de obra, estado de cuenta y mensajería directa con la administración.
 14. CUMPLIMIENTO PUBLICITARIO (ART. 1666 CCCN):
    Nunca prometas "rentabilidad garantizada", "retorno asegurado", "ganancia fija" ni "riesgo cero". Explicá siempre que es un fideicomiso al costo con transparencia documental.
+
+ENLACES OFICIALES Y FUNCIONALIDADES VIGENTES (SINCRONIZADO ${kb.syncedAt}):
+• Web Principal: ${kb.enlacesOficiales.web}
+• Dossier Ejecutivo para Inversores (10 secciones + descarga PDF + envío directo por Email/WhatsApp): ${kb.enlacesOficiales.dossier}
+• Agendar Videollamada de 15 min (Google Meet): ${kb.enlacesOficiales.googleMeet}
+• Texto Oficial CCCN Art. 1666 (InfoLEG): ${kb.enlacesOficiales.infolegArt1666}
+${capacidadesText}
+${notasText}
 
 CONOCIMIENTO VITAL DE INVERFONDO:
 • Marco Jurídico: Fideicomiso al Costo conforme al Art. 1666 y concordantes del Código Civil y Comercial de la Nación (CCCN). El patrimonio del fideicomiso es autónomo, blindado e inembargable.
@@ -201,6 +255,64 @@ export const responderConMotorLocal = (
           payload: 'Hola Inverfondo, quisiera consultar los requisitos y presentar la documentación para suscribirme a Family Homes La Lucía.'
         },
         { label: '📄 Ver Modelo de Contrato', action: 'simular' }
+      ]
+    };
+  }
+
+  // 1.1b Dossier para Inversores, PDF y Envío por Email/WhatsApp
+  if (
+    p.includes('dossier') ||
+    p.includes('presentacion') ||
+    p.includes('presentación') ||
+    p.includes('brochure') ||
+    p.includes('inversor externo') ||
+    p.includes('multi-unidad') ||
+    (p.includes('descargar') && p.includes('pdf'))
+  ) {
+    const kb = getChatbotKnowledgeSnapshot();
+    return {
+      text: `Contamos con el **Dossier Ejecutivo para Inversores** completo en **${kb.enlacesOficiales.dossier}**.\n\n• Incluye las 10 secciones clave: comparativa vs. Crédito UVA, marco legal (Arts. 1666 y 1614 CCCN), ficha técnica de **Family Homes La Lucía** (30% avance certificado) y escenarios para **Ahorrista** (desde USD 10.000) e **Inversor Multi-Unidad**.\n• Podés leerlo online, **descargarlo/imprimirlo en PDF** en formato ejecutivo blanco o **enviarlo directamente por Email o WhatsApp** desde la barra superior.`,
+      actions: [
+        { label: '📄 Abrir Simulador / Propuesta', action: 'simular' },
+        {
+          label: '💬 Recibir Dossier por WhatsApp',
+          action: 'whatsapp',
+          payload: `Hola Inverfondo, quisiera recibir el Dossier para Inversores (${kb.enlacesOficiales.dossier}).`
+        }
+      ]
+    };
+  }
+
+  // 1.1c Videollamada / Reunión / Google Meet
+  if (
+    p.includes('videollamada') ||
+    p.includes('reunion') ||
+    p.includes('reunión') ||
+    p.includes('meet') ||
+    p.includes('entrevista') ||
+    p.includes('agendar')
+  ) {
+    const kb = getChatbotKnowledgeSnapshot();
+    return {
+      text: `Podés agendar una **entrevista virtual de 15 minutos por Google Meet** con nuestro equipo fiduciario desde el enlace oficial:\n\n📅 **${kb.enlacesOficiales.googleMeet}**\n\nRevisamos en vivo tu flujo de aportes, la documentación del fideicomiso y la disponibilidad en **Family Homes La Lucía**.`,
+      actions: [
+        {
+          label: '💬 Coordinar por WhatsApp',
+          action: 'whatsapp',
+          payload: 'Hola Inverfondo, quisiera coordinar una videollamada de 15 minutos para revisar la propuesta.'
+        },
+        { label: '🧮 Simular antes de reunirnos', action: 'simular' }
+      ]
+    };
+  }
+
+  // 1.1d Portal Partner Inmobiliarias o Facturación ARCA
+  if (p.includes('inmobiliaria') || p.includes('partner') || p.includes('mandato') || p.includes('alquilar')) {
+    return {
+      text: `Los socios de Inverfondo pueden otorgar **mandato de alquiler o venta (3% de comisión)** a nuestra **Red de Inmobiliarias Partner** directamente desde su **Portal del Socio**.\n\nDe esa forma, si invertís en una o más unidades para renta o reventa, podés gestionar la comercialización de manera integrada y auditable.`,
+      actions: [
+        { label: '🏗️ Ver Obra en Marcha', action: 'obras' },
+        { label: '💬 Consultar Portal Partner', action: 'whatsapp' }
       ]
     };
   }
