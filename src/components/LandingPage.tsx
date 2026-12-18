@@ -185,9 +185,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* HERO SECTION: ENFOQUE 100% COMERCIAL (SIN PUERTAS DE ENTRADA DOBLES)  */}
       {/* ==================================================================== */}
       <section className="relative pt-8 pb-16 lg:pt-14 lg:pb-24 overflow-hidden rounded-3xl bg-slate-900/60 border border-slate-800/80 mb-10 px-4 sm:px-8 text-center space-y-7">
-        <div className="inline-block bg-indigo-500/10 border border-indigo-500/30 rounded-full px-4 py-1.5 text-xs font-semibold text-indigo-300">
+        <a
+          href="https://servicios.infoleg.gob.ar/infolegInternet/anexos/235000-239999/235975/norma.htm"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Ver texto oficial del Código Civil y Comercial de la Nación (InfoLEG)"
+          className="inline-block bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 hover:border-indigo-400/60 rounded-full px-4 py-1.5 text-xs font-semibold text-indigo-300 hover:text-indigo-200 transition cursor-pointer"
+        >
           🚀 Fideicomiso al Costo Real (Art. 1666 CCCN)
-        </div>
+        </a>
         
         <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl mx-auto">
           Dejá de alquilar plata al banco. <br />
