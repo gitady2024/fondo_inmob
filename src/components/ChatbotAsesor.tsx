@@ -214,54 +214,33 @@ export const ChatbotAsesor: React.FC<ChatbotAsesorProps> = ({
   return (
     <aside aria-label="Asistente Virtual" className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 font-sans print:hidden">
       {/* ==================================================================== */}
-      {/* 1. BOTÓN FLOTANTE (ESTADO CERRADO)                                   */}
+      {/* 1. BOTÓN FLOTANTE COMPACTO (ESTADO CERRADO)                          */}
       {/* ==================================================================== */}
       {!isOpen && (
-        <div className="relative group">
-          {/* Badge o notificación flotante superior sutil (solo desktop) */}
-          {hasUnreadNotification && (
-            <div className="hidden sm:flex absolute -top-10 right-2 bg-slate-900/95 text-amber-300 text-[11px] font-bold px-3 py-1.5 rounded-full border border-amber-500/40 shadow-xl whitespace-nowrap animate-bounce items-center gap-1.5 pointer-events-none backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>¿Dudas del plan? Hablá con nuestra IA</span>
-            </div>
-          )}
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-label="Abrir Asesor IA de Inverfondo"
+          title="¿Dudas sobre el plan? Consultá al Asesor IA"
+          className="group h-12 w-12 sm:h-11 sm:w-auto sm:pl-2 sm:pr-3.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-slate-700/80 hover:border-emerald-500/60 text-white shadow-lg shadow-black/50 hover:shadow-emerald-500/15 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer backdrop-blur-xl flex items-center justify-center sm:gap-2"
+        >
+          {/* Avatar compacto con punto de estado */}
+          <span className="relative shrink-0 flex items-center justify-center">
+            <span className="w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-sm">
+              <Bot className="w-4 h-4 stroke-[2.2]" />
+            </span>
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-950 ${
+                hasUnreadNotification ? 'bg-emerald-400 animate-pulse' : 'bg-emerald-500'
+              }`}
+            />
+          </span>
 
-          {/* BOTÓN TECNOLÓGICO: Ícono Circular en Móviles / Cápsula Completa en Desktop */}
-          <button
-            type="button"
-            onClick={() => setIsOpen(true)}
-            className="group w-14 h-14 sm:w-auto sm:h-auto p-0 sm:px-4 sm:py-3 rounded-full bg-slate-950/95 hover:bg-slate-900 border-2 border-indigo-500/70 hover:border-indigo-400 text-white shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:scale-[1.03] active:scale-95 transition-all cursor-pointer backdrop-blur-xl relative overflow-hidden ring-4 ring-indigo-500/10 flex items-center justify-center sm:gap-3"
-            title="Abrir Asesor Virtual de Inverfondo con Inteligencia Artificial"
-          >
-            {/* Resplandor ambiental de fondo */}
-            <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/15 via-purple-500/10 to-amber-500/15 opacity-80 group-hover:opacity-100 transition-opacity" />
-
-            {/* Avatar / Ícono de Robot con Halo Tecnológico */}
-            <div className="relative shrink-0 flex items-center justify-center">
-              <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/40 border border-indigo-400/50 group-hover:rotate-6 transition-transform duration-300">
-                <Bot className="w-6 h-6 text-white stroke-[2.2]" />
-              </div>
-              {/* Punto verde pulsante de estado "En línea" */}
-              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-400 border-2 border-slate-950 rounded-full animate-pulse shadow-sm" />
-            </div>
-
-            {/* Texto y Leyenda destacada (Visible en pantallas medianas y desktop) */}
-            <div className="hidden sm:flex flex-col text-left pr-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs sm:text-sm font-black text-white tracking-tight leading-none group-hover:text-indigo-200 transition-colors">
-                  Asesor Virtual IA
-                </span>
-                <span className="text-[9px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 px-1.5 py-0.5 rounded-full shadow-sm flex items-center gap-0.5 leading-none shrink-0">
-                  <Sparkles className="w-2.5 h-2.5" /> 24/7
-                </span>
-              </div>
-              <span className="text-[10px] sm:text-[11px] font-medium text-slate-300 group-hover:text-white transition-colors mt-1 leading-tight flex items-center gap-1">
-                <span>¿Dudas sobre el plan? Chateá acá</span>
-                <ArrowRight className="w-3 h-3 text-amber-400 group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </div>
-          </button>
-        </div>
+          {/* Etiqueta breve solo en tablet/desktop */}
+          <span className="hidden sm:inline text-xs font-bold tracking-tight text-slate-100 group-hover:text-white whitespace-nowrap">
+            Asesor IA
+          </span>
+        </button>
       )}
 
       {/* ==================================================================== */}
@@ -273,23 +252,23 @@ export const ChatbotAsesor: React.FC<ChatbotAsesorProps> = ({
           <header className="px-4 py-3 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="relative">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 border border-indigo-400/40 flex items-center justify-center text-white shadow-md shadow-indigo-600/30">
-                  <Bot className="w-5 h-5 stroke-[2.2]" />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-sm">
+                  <Bot className="w-4 h-4 stroke-[2.2]" />
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-slate-900 rounded-full animate-pulse" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-slate-900 rounded-full" />
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-extrabold text-white tracking-tight leading-none">
-                    Asesor Fiduciario IA
+                    Asesor IA
                   </span>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 px-1.5 py-0.5 rounded-full shadow-sm flex items-center gap-0.5 leading-none">
-                    <Sparkles className="w-2.5 h-2.5" /> 24/7
+                  <span className="text-[9px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full leading-none">
+                    24/7
                   </span>
                 </div>
                 <span className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
                   <span className={`w-1.5 h-1.5 rounded-full ${hasCustomKey ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                  {hasCustomKey ? 'Gemini AI • Streaming' : 'Modo Heurístico Activo'}
+                  {hasCustomKey ? 'Gemini AI • En línea' : 'Asistente Fiduciario'}
                 </span>
               </div>
             </div>
