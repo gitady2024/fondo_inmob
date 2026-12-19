@@ -429,7 +429,7 @@ export interface VerificacionSocio {
  * Si no cumple, el usuario debe ingresar en Modo Invitado / Prospecto.
  */
 export const verificarEstadoSocio = (
-  usuario: Partial<UsuarioCuenta | UserProfile> | null
+  usuario: Partial<UsuarioCuenta | UserProfile> | null | undefined
 ): VerificacionSocio => {
   if (!usuario || usuario.role !== 'socio') {
     return {
@@ -446,7 +446,7 @@ export const verificarEstadoSocio = (
   }
 
   // Si es explícitamente invitado demo
-  if (usuario.isGuest && !usuario.email) {
+  if ('isGuest' in usuario && usuario.isGuest && !usuario.email) {
     return {
       esAprobado: false,
       estado: 'prospecto',

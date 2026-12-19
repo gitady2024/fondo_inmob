@@ -349,7 +349,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? padronMatch.nombreCompleto
         : userMatch?.nombre) || cuota.socio_nombre;
 
-    let comprobanteConSocio = comprobanteOverride;
+    let comprobanteConSocio:
+      | {
+          url?: string;
+          nombre?: string;
+          referencia?: string;
+          monto?: number;
+          nroCuota?: number;
+          socioId?: number;
+          socioNombre?: string;
+          socioEmail?: string;
+        }
+      | undefined = comprobanteOverride;
     if (comprobanteOverride?.url) {
       comprobanteConSocio = {
         ...comprobanteOverride,
@@ -367,7 +378,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     if (res.success) {
       apiNotificarCambioCuenta({
-        usuarioEmail: socioEmailReal || currentUser.email,
+        usuarioEmail: socioEmailReal || currentUser.email || '',
         usuarioNombre: socioNombreReal,
         usuarioRol: 'socio',
         destinatariosExtra: socioEmailReal ? [socioEmailReal] : [],
@@ -389,7 +400,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } else {
       // Revertir estado si falló
       setCuotasList(prevCuotas);
-      onShowToast(`❌ Error al actualizar en Supabase: ${res.error}`);
+      onShowToast(`❌ Error al actualizar en la base central: ${res.error}`);
     }
   };
 
@@ -1014,7 +1025,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-slate-400">
                       <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-400 mb-2" />
-                      <span>Cargando datos de cobranzas en Supabase...</span>
+                      <span>Cargando datos de cobranzas desde Base Central AWS...</span>
                     </td>
                   </tr>
                 ) : cuotasFiltradas.length === 0 ? (

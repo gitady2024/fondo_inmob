@@ -32,11 +32,11 @@ interface ChatbotAsesorProps {
 
 const PREGUNTAS_RAPIDAS = [
   '¿Cómo funciona el fideicomiso al costo?',
-  'Tengo USD 20.000, ¿cuánto pago de cuota?',
+  '¿Puedo ceder mi participación o alquilar?',
   '¿Dónde veo o descargo el Dossier para Inversores?',
   '¿Cómo agendar una videollamada?',
   '¿Por qué es mejor que un crédito UVA?',
-  '¿Qué obras tienen disponibles hoy?'
+  '¿Qué proyectos tienen disponibles hoy?'
 ];
 
 export const ChatbotAsesor: React.FC<ChatbotAsesorProps> = ({
@@ -58,15 +58,15 @@ export const ChatbotAsesor: React.FC<ChatbotAsesorProps> = ({
     {
       id: 'msg-welcome',
       sender: 'assistant',
-      text: '¡Hola! Soy tu **Asesor Virtual Fiduciario** en **Inverfondo**.\n\nPuedo responder cualquier duda sobre cómo funciona el sistema al costo, calcular tus cuotas al instante para **Family Homes La Lucía** (USD 75.000 en 36 meses), o comparar nuestro plan con créditos UVA. ¿En qué te puedo ayudar hoy?',
+      text: '¡Hola! Soy tu **Asesor Virtual Fiduciario** en **Inverfondo**.\n\nPuedo responder tus dudas sobre nuestros **Fideicomisos Inmobiliarios de Administración y Construcción al Costo (Arts. 1666–1707 CCyCN)**, cesión de participación, venta o alquiler, y simulación de cuotas. ¿En qué te puedo ayudar hoy?',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       actions: [
         { label: '💡 ¿Cómo funciona?', action: 'simular' },
-        { label: '🏗️ Ver proyecto activo', action: 'obras' },
+        { label: '🏗️ Ver proyectos activos', action: 'obras' },
         {
           label: '💬 Consultar por WhatsApp',
           action: 'whatsapp',
-          payload: 'Hola Inverfondo, quisiera recibir asesoramiento comercial sobre el proyecto Family Homes La Lucía.'
+          payload: 'Hola Inverfondo, quisiera recibir asesoramiento comercial sobre sus fideicomisos inmobiliarios al costo.'
         }
       ]
     }

@@ -38,6 +38,7 @@ import type {
   EstadoPlanFondo,
   ModalidadAnticipo,
   FormaPagoGastos,
+  GastosConfigState,
   MecanismoSalida,
   EstrategiaImpactoAdelanto,
   AjusteCuota

@@ -295,7 +295,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
                 )}
 
-                {/* Opción 5: Supabase Nube (para administradores) */}
+                {/* Opción 5: Base de Datos Central (para administradores) */}
                 {user && user.role === 'admin' && (
                   <button
                     type="button"
@@ -307,9 +307,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <Database className="w-4 h-4 text-emerald-400 shrink-0" />
                     <div className="flex flex-col">
-                      <span className="font-semibold">Base de Datos / Supabase</span>
+                      <span className="font-semibold">Base de Datos Central</span>
                       <span className="text-[10px] text-slate-400">
-                        {isCloud ? 'Nube Conectada' : 'Guardar y gestionar planes'}
+                        {isCloud ? 'AWS Central Conectada' : 'Guardar y gestionar planes'}
                       </span>
                     </div>
                   </button>

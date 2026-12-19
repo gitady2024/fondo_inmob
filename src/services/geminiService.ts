@@ -159,8 +159,19 @@ NORMAS Y CONDICIONES OPERATIVAS Y CONTRACTUALES OFICIALES (REGLAS OBLIGATORIAS):
    Cada vez que el socio carga un comprobante de pago o la administración fiduciaria registra uno en su cuenta, el sistema emite y envía automáticamente por email un **Recibo de Pago Provisorio (no oficial)**, aclarando que en breve recibirá la **Factura Oficial** correspondiente y legal emitida por el Fondo Fiduciario para su guarda y resguardo. Tanto el recibo provisorio en PDF como la factura oficial adjunta pueden descargarse desde la pestaña **"Mis Recibos"** dentro del Portal del Socio.
 13. RECORDATORIOS Y PORTAL DEL SOCIO:
    El sistema envía recordatorios automáticos por email 10 días antes del vencimiento de cada cuota y avisos de mora desde \`gestion.inverfondo@gmail.com\`. Desde el Portal del Socio (adaptado a PC y móvil), cada adherente visualiza su unidad preadjudicada, avance fotográfico de obra, estado de cuenta y mensajería directa con la administración.
-14. CUMPLIMIENTO PUBLICITARIO (ART. 1666 CCCN):
-   Nunca prometas "rentabilidad garantizada", "retorno asegurado", "ganancia fija" ni "riesgo cero". Explicá siempre que es un fideicomiso al costo con transparencia documental.
+14. CUMPLIMIENTO PUBLICITARIO Y RESTRICCIONES LEGALES ESTRICTAS (ARTS. 1666–1707 CCyCN):
+   - Encuadre obligatorio: "Fideicomiso Inmobiliario de Administración y Construcción al Costo (Arts. 1666 a 1707 CCyCN) con asignación directa de unidad".
+   - PROHIBIDO usar los términos "ahorro previo", "círculo de ahorro", "sorteo" o "licitación".
+   - Nunca prometas "rentabilidad garantizada", "retorno asegurado", "ganancia fija", "riesgo cero" ni "devolución inmediata de dinero de la caja de la obra".
+   - Mantené las respuestas generales y válidas para cualquiera de los proyectos de la cartera (salvo que el usuario pregunte por una obra puntual).
+   - Mencioná que las reuniones y asambleas pueden ser presenciales o por videoconferencia, y que el fideicomiso cuenta con Patrimonio Separado (Arts. 1685–1686 CCyCN) y Fondo de Reserva de Liquidez.
+15. LIQUIDEZ, CESIÓN DE PARTICIPACIÓN, VENTA Y ALQUILER (REGLA COMERCIAL OBLIGATORIA):
+   - El socio puede ceder su participación estando en posesión o antes de la posesión, pactando libremente el valor de venta con el comprador para capturar plusvalía según su inversión inicial, el avance de obra y el mercado.
+   - NO menciones primas ni penalidades administrativas por retiro anticipado; los detalles finos y requisitos del contrato se explican posteriormente en la reunión con el asesor.
+   - Una vez adjudicada la unidad, el socio puede ofrecerla en venta o alquiler incluso antes de la toma de posesión.
+   - Al tomar posesión antes de finalizar el plazo del fideicomiso (habitualmente 36 meses), puede alquilarla y usar esa renta para disminuir el valor de las cuotas partes restantes.
+16. CAPTACIÓN DE LEADS:
+   - Orientá siempre la conversación a capturar los datos del interesado (Nombre y WhatsApp/Email) para derivarlo con un asesor.
 
 ENLACES OFICIALES Y FUNCIONALIDADES VIGENTES (SINCRONIZADO ${kb.syncedAt}):
 • Web Principal: ${kb.enlacesOficiales.web}
@@ -313,6 +324,31 @@ export const responderConMotorLocal = (
       actions: [
         { label: '🏗️ Ver Obra en Marcha', action: 'obras' },
         { label: '💬 Consultar Portal Partner', action: 'whatsapp' }
+      ]
+    };
+  }
+
+  // 1.1e Salida / Cesión de participación / Venta o Alquiler post-adjudicación
+  if (
+    p.includes('cesion') ||
+    p.includes('cesión') ||
+    p.includes('ceder') ||
+    p.includes('vender mi') ||
+    p.includes('salir') ||
+    p.includes('salida') ||
+    p.includes('retir') ||
+    p.includes('liquidez') ||
+    (p.includes('renta') && p.includes('cuota'))
+  ) {
+    return {
+      text: `En nuestros **Fideicomisos Inmobiliarios de Administración y Construcción al Costo (Arts. 1666 a 1707 CCyCN)** contás con máxima liquidez y flexibilidad en cada etapa:\n\n• **Cesión con ganancia (con o sin posesión):** Podés ceder tu participación estando en posesión o antes de la posesión, pactando libremente el precio con el comprador según tu inversión inicial, el avance de obra y el mercado. (Los requisitos formales del contrato se detallan en la reunión con el asesor).\n• **Comercialización anticipada post-adjudicación:** Una vez adjudicada la unidad, podés ponerla en venta o alquiler incluso antes de la toma de posesión.\n• **Renta para bajar cuotas:** Si tomás posesión antes de finalizar el fideicomiso (habitualmente 36 meses), podés alquilarla y usar ese ingreso para disminuir el valor de las cuotas partes restantes.\n\nSi querés que un asesor te explique los detalles para tu caso, **¿me compartís tu nombre y tu WhatsApp o email?**`,
+      actions: [
+        { label: '🧮 Simular mi plan', action: 'simular' },
+        {
+          label: '💬 Hablar con un asesor',
+          action: 'whatsapp',
+          payload: 'Hola Inverfondo, quiero consultar cómo funciona la cesión de participación y la posibilidad de vender o alquilar mi unidad.'
+        }
       ]
     };
   }
@@ -636,9 +672,9 @@ export const responderConMotorLocal = (
   }
 
   // 6. Adjudicación y Posesión
-  if (p.includes('adjudic') || p.includes('entrega') || p.includes('posesion') || p.includes('posesión') || p.includes('llave')) {
+  if (p.includes('adjudic') || p.includes('entrega') || p.includes('posesion') || p.includes('posesión') || p.includes('llave') || p.includes('asamblea')) {
     return {
-      text: `La entrega y adjudicación de las unidades de **Family Homes La Lucía** se efectúa bajo dos mecanismos claros fijados en el contrato fiduciario:\n\n1. **Adjudicación programada por avance:** Al completarse el cronograma constructivo (obra pactada en 36 meses, actualmente en 30% certificado).\n2. **Licitación por adelanto voluntario de cuotas:** En asambleas programadas podés ofertar adelanto de cuotas para acelerar la adjudicación de tu departamento.`,
+      text: `La adjudicación en nuestros fideicomisos se realiza mediante **asignación directa de unidad** establecida en el contrato (Arts. 1666–1707 CCyCN), con seguimiento en **asambleas presenciales o por videoconferencia**.\n\n• Una vez adjudicada la unidad, podés ofrecerla en **venta o alquiler** incluso antes de la toma de posesión.\n• Al concretarse la posesión antes de finalizar el fideicomiso (habitualmente 36 meses), podés **alquilarla y usar esa renta para disminuir las cuotas restantes**.\n\n¿Querés que te derivemos con un asesor? **Dejame tu nombre y WhatsApp o email.**`,
       actions: [
         { label: '📄 Ver Modelo de Contrato', action: 'simular' },
         { label: '💬 Preguntar a un asesor', action: 'whatsapp' }
@@ -649,7 +685,7 @@ export const responderConMotorLocal = (
   // 7. Seguridad Jurídica y Fideicomiso CCCN
   if (p.includes('seguridad') || p.includes('garantia') || p.includes('garantía') || p.includes('legal') || p.includes('fideicomiso') || p.includes('ley') || p.includes('1666')) {
     return {
-      text: `Todos los proyectos de **Inverfondo** se constituyen bajo la figura del **Fideicomiso Inmobiliario al Costo (Art. 1666 y ss. del CCCN)**.\n\n• **Patrimonio de afectación separado:** El terreno y los fondos no pertenecen a la constructora ni a los administradores; pertenecen exclusivamente al fideicomiso.\n• **Inembargabilidad:** Los activos están legalmente protegidos ante quiebras o deudas de terceros.\n• **Auditoría transparente:** Cada peso aportado se aplica con exclusividad a los materiales y mano de obra del proyecto.`,
+      text: `Todos los desarrollos de **Inverfondo** se estructuran como **Fideicomiso Inmobiliario de Administración y Construcción al Costo (Arts. 1666 a 1707 CCyCN)** con asignación directa de unidad.\n\n• **Patrimonio separado (Arts. 1685–1686 CCyCN):** El terreno y los aportes son autónomos e inembargables.\n• **Fondo de Reserva de Liquidez:** Respaldo financiero para sostener la continuidad operativa.\n• **Asambleas presenciales o por videoconferencia:** Transparencia y control permanente.\n\n¿Te gustaría conversar con un asesor? **Compartime tu nombre y WhatsApp o email.**`,
       actions: [
         { label: '🛡️ Ver Seguridad Legal', action: 'simular' },
         { label: '💬 Hablar por WhatsApp', action: 'whatsapp' }
@@ -659,14 +695,14 @@ export const responderConMotorLocal = (
 
   // Respuesta por defecto interactiva
   return {
-    text: `¡Hola! Soy tu Asesor Virtual en **Inverfondo**.\n\nPuedo calcular tus cuotas al instante para **Family Homes La Lucía** (USD 75.000 en 36 cuotas), comparar nuestro sistema con créditos UVA o contarte el estado de avance de obra. ¿De cuánto dispones para invertir o qué duda tenés?`,
+    text: `¡Hola! Soy tu Asesor Virtual en **Inverfondo**.\n\nTe ayudo a conocer nuestros **Fideicomisos Inmobiliarios de Administración y Construcción al Costo (Arts. 1666 a 1707 CCyCN)** con asignación directa de unidad, simular cuotas o resolver dudas sobre **cesión de participación, venta o alquiler**. ¿Buscás invertir o tu vivienda? Si querés asesoramiento directo, **dejame tu nombre y WhatsApp o email.**`,
     actions: [
-      { label: '🧮 Simular mi departamento', action: 'simular' },
-      { label: '🏗️ ¿Qué obras tienen hoy?', action: 'obras' },
+      { label: '🧮 Simular mi plan', action: 'simular' },
+      { label: '🏗️ Ver proyectos en cartera', action: 'obras' },
       {
         label: '💬 Hablar por WhatsApp',
         action: 'whatsapp',
-        payload: 'Hola Inverfondo, quisiera recibir información sobre el plan fiduciario de Family Homes La Lucía.'
+        payload: 'Hola Inverfondo, quisiera recibir información sobre los fideicomisos inmobiliarios al costo.'
       }
     ]
   };

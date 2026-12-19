@@ -23,7 +23,11 @@ import {
   AlertCircle,
   Ban,
   Home,
-  Key
+  Key,
+  TrendingUp,
+  Video,
+  CheckCircle2,
+  Send
 } from 'lucide-react';
 import type { FondoGuardado } from '../services/fondoService';
 import { PLANTILLAS_PREDEFINIDAS } from '../services/fondoService';
@@ -31,6 +35,7 @@ import type { UserProfile } from '../types/auth';
 import { ObrasEnMarcha } from './ObrasEnMarcha';
 import { PreinscripcionModal } from './PreinscripcionModal';
 import { DossierShareButtons } from './DossierShareButtons';
+import { guardarPreinscripcion } from '../services/preinscripcionService';
 import { trackSimuladorInicio, trackClicAgendarEntrevista } from '../services/analyticsService';
 
 interface LandingPageProps {
@@ -93,6 +98,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [isPlanesOpen, setIsPlanesOpen] = useState(false);
   const [isIngresarOpen, setIsIngresarOpen] = useState(false);
   const [showFab, setShowFab] = useState(false);
+  const [leadNombre, setLeadNombre] = useState('');
+  const [leadWhatsapp, setLeadWhatsapp] = useState('');
+  const [leadEmail, setLeadEmail] = useState('');
+  const [leadObjetivo, setLeadObjetivo] = useState<'Inversión' | 'Vivienda'>('Inversión');
+  const [leadEnviando, setLeadEnviando] = useState(false);
+  const [leadEnviado, setLeadEnviado] = useState(false);
+  const [leadError, setLeadError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const planesMenuRef = useRef<HTMLDivElement>(null);
   const ingresarMenuRef = useRef<HTMLDivElement>(null);
@@ -161,6 +173,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
+  const handleSubmitLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLeadError(null);
+    if (!leadNombre.trim() || !leadWhatsapp.trim() || !leadEmail.trim()) {
+      setLeadError('Por favor completá tu nombre, WhatsApp y email.');
+      return;
+    }
+    setLeadEnviando(true);
+    try {
+      await guardarPreinscripcion({
+        proyectoNombre: `Inverfondo — Consulta (${leadObjetivo})`,
+        nombreApellido: leadNombre.trim(),
+        dni: 'A confirmar',
+        telefono: leadWhatsapp.trim(),
+        email: leadEmail.trim().toLowerCase(),
+        importeMensualInvertir: 0,
+        moneda: 'USD'
+      });
+      setLeadEnviado(true);
+      setLeadNombre('');
+      setLeadWhatsapp('');
+      setLeadEmail('');
+    } catch {
+      setLeadError('No se pudo registrar tu consulta. Intentá nuevamente o escribinos por WhatsApp.');
+    } finally {
+      setLeadEnviando(false);
+    }
+  };
+
   return (
     <div className="w-full text-slate-100 relative pb-28 sm:pb-16">
       {/* FAB Flotante: Agendar Entrevista (ubicado a la izquierda para no solaparse jamás con el Asesor IA) */}
@@ -192,7 +233,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           title="Ver texto oficial del Código Civil y Comercial de la Nación (InfoLEG)"
           className="inline-block bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 hover:border-indigo-400/60 rounded-full px-4 py-1.5 text-xs font-semibold text-indigo-300 hover:text-indigo-200 transition cursor-pointer"
         >
-          🚀 Fideicomiso al Costo Real (Art. 1666 CCCN)
+          🚀 Fideicomiso Inmobiliario de Administración y Construcción al Costo (Arts. 1666–1707 CCyCN)
         </a>
         
         <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl mx-auto">
@@ -245,6 +286,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         {onNavigateDossier && (
           <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              id="hero-cta-lead"
+              onClick={() => scrollToSection('contacto-lead')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs sm:text-sm font-semibold text-indigo-200 hover:text-white transition cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Solicitar Asesoramiento</span>
+            </button>
             <button
               type="button"
               id="hero-cta-dossier-pdf"
@@ -358,14 +408,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <tr>
                   <td className="py-3.5 px-4 font-semibold text-white">Adjudicación & Posesión</td>
                   <td className="py-3.5 px-4 text-emerald-300 bg-emerald-950/20">
-                    Por orden de cuota y sorteo/licitación
+                    Asignación directa de unidad según contrato
                   </td>
                   <td className="py-3.5 px-4 text-slate-400">Inmediata pero hipotecada a 20-30 años</td>
                 </tr>
                 <tr>
                   <td className="py-3.5 px-4 font-semibold text-white">Salida Anticipada</td>
                   <td className="py-3.5 px-4 text-emerald-300 bg-emerald-950/20 font-semibold">
-                    Cesión de boleto CCCN sin penalización
+                    Cesión de participación pactando libremente el precio
                   </td>
                   <td className="py-3.5 px-4 text-rose-300">Cancelación forzosa con altas comisiones</td>
                 </tr>
@@ -410,9 +460,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold">
               2
             </div>
-            <h3 className="text-lg font-bold text-white">Avance y Adjudicación</h3>
+            <h3 className="text-lg font-bold text-white">Avance y Asignación Directa</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              La obra avanza con el aporte colectivo. Las unidades se adjudican por orden preestablecido o licitación anticipada.
+              La obra avanza con el aporte colectivo auditado. Las unidades cuentan con asignación directa establecida en el contrato de fideicomiso.
             </p>
           </div>
 
@@ -420,9 +470,68 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold">
               3
             </div>
-            <h3 className="text-lg font-bold text-white">Posesión o Cesión</h3>
+            <h3 className="text-lg font-bold text-white">Posesión, Renta o Cesión</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Toma posesión para habitar o alquilar tu departamento terminado, o vende tu posición en el mercado con plusvalía.
+              Tomá posesión para habitar o alquilar tu unidad, o cedé tu participación pactando libremente el valor con el comprador.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================================================================== */}
+      {/* LIQUIDEZ Y FLEXIBILIDAD EN CADA ETAPA (3 TARJETAS)                   */}
+      {/* ==================================================================== */}
+      <section id="liquidez-flexibilidad" className="mb-16 scroll-mt-24">
+        <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
+            <TrendingUp className="w-3.5 h-3.5" />
+            <span>Ventajas Estratégicas del Inversor</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+            Liquidez y Flexibilidad en Cada Etapa
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-400">
+            Tu capital mantiene libertad de negociación antes de la posesión, al momento de la adjudicación y durante todo el plazo del fideicomiso.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Tarjeta 1: Cesión con ganancia */}
+          <div className="bg-slate-900/70 border border-emerald-500/30 rounded-3xl p-6 space-y-3 shadow-lg hover:border-emerald-400/60 transition">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <h3 className="text-lg font-bold text-white">
+              Cesión con ganancia (con o sin posesión)
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Podés ceder tu participación estando en posesión o antes de la posesión, pactando libremente el precio con el comprador para obtener una ganancia según tu inversión inicial, el avance de obra y el mercado. El proceso es ágil y no limita tu capacidad de negociación.
+            </p>
+          </div>
+
+          {/* Tarjeta 2: Comercialización anticipada post-adjudicación */}
+          <div className="bg-slate-900/70 border border-indigo-500/30 rounded-3xl p-6 space-y-3 shadow-lg hover:border-indigo-400/60 transition">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <h3 className="text-lg font-bold text-white">
+              Comercialización anticipada post-adjudicación
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Una vez adjudicada tu unidad dentro del fideicomiso, podés ponerla en venta o en alquiler incluso antes de la toma de posesión, anticipando oportunidades comerciales de renta o reventa.
+            </p>
+          </div>
+
+          {/* Tarjeta 3: Renta para bajar cuotas */}
+          <div className="bg-slate-900/70 border border-amber-500/30 rounded-3xl p-6 space-y-3 shadow-lg hover:border-amber-400/60 transition">
+            <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+              <Key className="w-5 h-5" />
+            </div>
+            <h3 className="text-lg font-bold text-white">
+              Renta para bajar cuotas (antes de finalizar)
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Una vez concretada la posesión de la unidad antes de la finalización del contrato de fideicomiso (habitualmente 36 meses), podés alquilarla y usar ese ingreso para disminuir el valor del pago de las cuotas partes restantes.
             </p>
           </div>
         </div>
@@ -536,11 +645,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <ShieldCheck className="w-6 h-6" />
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-            Seguridad Jurídica Absoluta
+            Confianza, Respaldo y Seguridad Jurídica
           </h2>
           <p className="text-slate-300 text-xs sm:text-sm max-w-2xl mx-auto leading-relaxed">
-            Nuestro modelo está estructurado bajo las normativas de <strong>Fideicomiso (Art. 1666 CCCN)</strong> y <strong>Cesión de Posición Contractual (Art. 1614 CCCN)</strong>. Tu capital está blindado legalmente y separado del patrimonio de la desarrolladora.
+            Cada desarrollo se estructura como un <strong>Fideicomiso Inmobiliario de Administración y Construcción al Costo (Arts. 1666 a 1707 CCyCN)</strong> con asignación directa de unidad y <strong>Cesión de Posición Contractual (Art. 1614 CCyCN)</strong>.
           </p>
+
+          {/* 3 PILARES DE CONFIANZA */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left pt-2">
+            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-2">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-white">Patrimonio Separado</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Los aportes y el inmueble integran un patrimonio de afectación autónomo e inembargable (<strong>Arts. 1685 y 1686 CCyCN</strong>), separado de la desarrolladora.
+              </p>
+            </div>
+            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-2">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <DollarSign className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-white">Fondo de Reserva de Liquidez</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Previsión financiera destinada a sostener la continuidad operativa y el ritmo constructivo de cada etapa del proyecto.
+              </p>
+            </div>
+            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-2">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                <Video className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-white">Asambleas Híbridas</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Participación y seguimiento mediante <strong>asambleas presenciales o por videoconferencia</strong>, con rendición documental auditable.
+              </p>
+            </div>
+          </div>
 
           {/* NUEVA SECCIÓN COMPACTA: DOSSIER EJECUTIVO PARA INVERSORES */}
           {onNavigateDossier && (
@@ -555,7 +695,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     Dossier Ejecutivo para Inversores
                   </h3>
                   <p className="text-xs text-slate-300 leading-relaxed max-w-xl">
-                    Consultá en un solo documento la <strong>comparativa vs. Crédito UVA</strong>, el <strong>marco legal Art. 1666 y 1614 CCCN</strong>, la ficha completa de <strong>Family Homes La Lucía</strong> y los <strong>escenarios de inversión</strong> (Ahorrista e Inversor Multi-Unidad).
+                    Consultá en un solo documento la <strong>comparativa vs. Crédito UVA</strong>, el <strong>marco legal Arts. 1666–1707 y 1614 CCyCN</strong>, la cartera de <strong>desarrollos en marcha</strong> y los <strong>escenarios de inversión</strong> (Vivienda e Inversor Multi-Unidad).
                   </p>
                 </div>
 
@@ -586,27 +726,112 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           )}
 
-          <div className="pt-4">
-            <div className="bg-slate-900/90 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl max-w-2xl mx-auto space-y-4">
-              <h3 className="text-xl sm:text-2xl font-bold text-emerald-400">
-                ¿Te cierran los números?
-              </h3>
-              <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                No pierdas la oportunidad de ingresar en la fase inicial del pozo. Simulá tu plan y conversemos 15 minutos por Google Meet para revisar los detalles técnicos y contractuales.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+          {/* FORMULARIO DE CAPTACIÓN DE LEADS */}
+          <div id="contacto-lead" className="pt-4 scroll-mt-24">
+            <div className="bg-slate-900/90 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl max-w-2xl mx-auto space-y-5 text-left">
+              <div className="text-center space-y-1.5">
+                <h3 className="text-xl sm:text-2xl font-bold text-emerald-400">
+                  Recibí Asesoramiento Personalizado
+                </h3>
+                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                  Dejá tus datos y un asesor te contactará para revisar los proyectos disponibles, condiciones contractuales y flujo de aportes.
+                </p>
+              </div>
+
+              {leadEnviado ? (
+                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-5 text-center space-y-2">
+                  <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
+                  <p className="text-sm font-bold text-white">¡Gracias! Recibimos tu consulta.</p>
+                  <p className="text-xs text-slate-300">
+                    Un asesor de Inverfondo se comunicará con vos a la brevedad por WhatsApp o email.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setLeadEnviado(false)}
+                    className="mt-2 px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer"
+                  >
+                    Enviar otra consulta
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitLead} className="space-y-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Nombre completo *</label>
+                      <input
+                        type="text"
+                        required
+                        value={leadNombre}
+                        onChange={(e) => setLeadNombre(e.target.value)}
+                        placeholder="Ej: Martín Gómez"
+                        className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">WhatsApp *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={leadWhatsapp}
+                        onChange={(e) => setLeadWhatsapp(e.target.value)}
+                        placeholder="Ej: +54 9 264 ..."
+                        className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Email *</label>
+                      <input
+                        type="email"
+                        required
+                        value={leadEmail}
+                        onChange={(e) => setLeadEmail(e.target.value)}
+                        placeholder="tu@email.com"
+                        className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Objetivo principal</label>
+                      <select
+                        value={leadObjetivo}
+                        onChange={(e) => setLeadObjetivo(e.target.value as 'Inversión' | 'Vivienda')}
+                        className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                      >
+                        <option value="Inversión">Inversión</option>
+                        <option value="Vivienda">Vivienda</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {leadError && (
+                    <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+                      {leadError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={leadEnviando}
+                    className="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 disabled:opacity-60 text-white font-extrabold py-3 px-6 rounded-xl transition text-xs sm:text-sm cursor-pointer shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>{leadEnviando ? 'Enviando...' : 'Quiero que me contacte un asesor'}</span>
+                  </button>
+                </form>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 border-t border-slate-800">
                 <a
                   href="https://calendar.app.google/RK4A7AcDY8dNk8ht8"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackClicAgendarEntrevista('calendar')}
-                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-6 rounded-xl transition shadow-lg text-xs sm:text-sm text-center flex items-center justify-center gap-2"
+                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-5 rounded-xl transition shadow-lg text-xs sm:text-sm text-center flex items-center justify-center gap-2"
                 >
                   <Calendar className="w-4 h-4" />
-                  <span>Agendar Entrevista Virtual</span>
+                  <span>Agendar Videollamada (15 min)</span>
                 </a>
-                
                 <button
                   type="button"
                   id="bottom-cta-simular"
@@ -614,9 +839,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     trackSimuladorInicio({ label: 'footer-cta' });
                     onStartSimulation();
                   }}
-                  className="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold py-3.5 px-6 rounded-xl transition text-xs sm:text-sm text-center cursor-pointer shadow-lg shadow-emerald-600/20"
+                  className="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3 px-5 rounded-xl transition text-xs sm:text-sm text-center cursor-pointer"
                 >
-                  Simular Plan
+                  Simular Plan a Medida
                 </button>
               </div>
             </div>
