@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import type { FondoGuardado } from '../services/fondoService';
 import type { DatosNegocioProyecto, PartidaNegocio } from '../types/fondo';
 import type { AdminCuotaRow, AdminFondoHealth } from '../services/adminService';
@@ -296,20 +297,20 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
       {/* ==================================================================== */}
       {/* 1. CABECERA Y HERRAMIENTAS DEL ESTADO DE RESULTADOS                   */}
       {/* ==================================================================== */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/30 to-slate-900 border border-indigo-500/30 rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/30 to-slate-900 border border-indigo-500/30 rounded-3xl p-4 sm:p-6 shadow-xl flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 shrink-0">
               <TrendingUp className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl xl:text-2xl font-extrabold text-white tracking-tight flex flex-wrap items-center gap-2">
                 <span>Gestión Económica & Estado de Resultados</span>
-                <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">
                   P&L Fiduciario
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 mt-0.5">
                 Discriminación total de ingresos, erogaciones directas e indirectas, y resultado neto del proyecto "{currentFondo.nombre}"
               </p>
             </div>
@@ -317,12 +318,12 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
         </div>
 
         {/* Acciones y Switch de Vista */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full xl:w-auto shrink-0">
           {/* Selector de Vista: Comparativo | Presupuesto | Ejecutado */}
-          <div className="bg-slate-950 border border-slate-800 p-1 rounded-2xl flex items-center">
+          <div className="bg-slate-950 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 sm:flex items-center">
             <button
               onClick={() => setVistaModo('comparativo')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                 vistaModo === 'comparativo'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -332,7 +333,7 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
             </button>
             <button
               onClick={() => setVistaModo('presupuesto')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                 vistaModo === 'presupuesto'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -342,7 +343,7 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
             </button>
             <button
               onClick={() => setVistaModo('ejecutado')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                 vistaModo === 'ejecutado'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -352,34 +353,36 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
             </button>
           </div>
 
-          {/* Botón: Editar Rubros */}
-          <button
-            onClick={handleOpenEditModal}
-            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-            title="Editar valores de lote, tasas, equipo técnico y partidas presupuestarias"
-          >
-            <Pencil className="w-3.5 h-3.5 text-amber-400" />
-            <span>Editar Rubros</span>
-          </button>
+          <div className="flex items-center gap-2 justify-end">
+            {/* Botón: Editar Rubros */}
+            <button
+              onClick={handleOpenEditModal}
+              className="flex-1 sm:flex-initial px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap"
+              title="Editar valores de lote, tasas, equipo técnico y partidas presupuestarias"
+            >
+              <Pencil className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span>Editar Rubros</span>
+            </button>
 
-          {/* Botón: Agregar Partida Extra */}
-          <button
-            onClick={() => setIsModalNuevaPartidaOpen(true)}
-            className="px-3.5 py-2 bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-            title="Añadir una nueva partida personalizada de ingreso o gasto"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Partida</span>
-          </button>
+            {/* Botón: Agregar Partida Extra */}
+            <button
+              onClick={() => setIsModalNuevaPartidaOpen(true)}
+              className="flex-1 sm:flex-initial px-3 py-2 bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap"
+              title="Añadir una nueva partida personalizada de ingreso o gasto"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>Partida</span>
+            </button>
 
-          {/* Botón Imprimir */}
-          <button
-            onClick={() => window.print()}
-            className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs transition-colors cursor-pointer"
-            title="Imprimir Estado de Resultados"
-          >
-            <Printer className="w-4 h-4" />
-          </button>
+            {/* Botón Imprimir */}
+            <button
+              onClick={() => window.print()}
+              className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs transition-colors cursor-pointer shrink-0"
+              title="Imprimir Estado de Resultados"
+            >
+              <Printer className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -977,9 +980,10 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
       {/* ==================================================================== */}
       {/* MODAL: EDITAR RUBROS PRESUPUESTARIOS                                 */}
       {/* ==================================================================== */}
-      {isModalEditOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-700 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      {isModalEditOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-md flex items-start justify-center pt-10 sm:pt-16 pb-6 px-3 sm:px-5 overflow-y-auto">
+            <div className="bg-slate-900 border border-slate-700 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
             
             <div className="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-center bg-slate-900/90 shrink-0">
               <div className="flex items-center gap-3">
@@ -1309,15 +1313,23 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
             </div>
 
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* ==================================================================== */}
       {/* MODAL: AGREGAR NUEVA PARTIDA PERSONALIZADA                           */}
       {/* ==================================================================== */}
-      {isModalNuevaPartidaOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      {isModalNuevaPartidaOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-md flex items-start justify-center pt-12 sm:pt-20 pb-6 px-3 sm:px-5 overflow-y-auto"
+            onClick={() => setIsModalNuevaPartidaOpen(false)}
+          >
+            <div
+              className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-center bg-slate-900/90">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
@@ -1373,7 +1385,7 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-300 block mb-1">Monto Presupuestado ($)</label>
                   <input
@@ -1421,8 +1433,9 @@ export const GestionNegocioProyecto: React.FC<GestionNegocioProyectoProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
     </div>
   );
