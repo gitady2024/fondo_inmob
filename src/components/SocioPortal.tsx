@@ -337,7 +337,7 @@ export const SocioPortal: React.FC<SocioPortalProps> = ({
         <div className="max-w-md mx-auto space-y-2">
           <h3 className="text-xl font-bold text-white">Tu suscripción está en proceso de alta</h3>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Hola <strong className="text-white">{user.nombre}</strong>. El Administrador Fiduciario aún no ha generado el cronograma de cuotas para tu participación en la base de datos de Supabase.
+            Hola <strong className="text-white">{user.nombre}</strong>. El Administrador Fiduciario aún no ha generado el cronograma de cuotas para tu participación en la base central.
           </p>
         </div>
         <div className="pt-2 flex justify-center gap-3">
@@ -390,7 +390,7 @@ export const SocioPortal: React.FC<SocioPortalProps> = ({
                 </span>
               )}
               <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
-                {origenDatos === 'supabase' ? '🔒 Sincronizado vía Supabase RLS' : '⚡ Simulación Activa'}
+                {origenDatos === 'supabase' ? '🔒 Sincronizado con Base Central AWS' : '⚡ Simulación Activa'}
               </span>
             </div>
 
@@ -914,7 +914,7 @@ export const SocioPortal: React.FC<SocioPortalProps> = ({
       <footer className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>Vista de Solo Lectura protegida por Row Level Security (RLS) en Supabase</span>
+          <span>Vista de Solo Lectura protegida en Base Central AWS Lightsail</span>
         </div>
       </footer>
     </>

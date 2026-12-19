@@ -400,7 +400,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } else {
       // Revertir estado si falló
       setCuotasList(prevCuotas);
-      onShowToast(`❌ Error al actualizar en Supabase: ${res.error}`);
+      onShowToast(`❌ Error al actualizar en la base central: ${res.error}`);
     }
   };
 
@@ -1025,7 +1025,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-slate-400">
                       <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-400 mb-2" />
-                      <span>Cargando datos de cobranzas en Supabase...</span>
+                      <span>Cargando datos de cobranzas desde Base Central AWS...</span>
                     </td>
                   </tr>
                 ) : cuotasFiltradas.length === 0 ? (
