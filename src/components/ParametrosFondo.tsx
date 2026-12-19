@@ -105,7 +105,7 @@ export const ParametrosFondo: React.FC<ParametrosFondoProps> = ({ params, onChan
               { label: '10a (120m)', value: 120 },
               { label: '20a (240m)', value: 240 }
             ]}
-            helperText="Duración estimada del círculo de aportes e inversión"
+            helperText="Duración estimada del fideicomiso y plan de aportes"
           />
         </div>
 

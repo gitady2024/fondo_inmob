@@ -325,7 +325,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ¿Por qué el Fideicomiso al Costo vence al Crédito UVA?
             </h2>
             <p className="text-xs sm:text-sm text-slate-400">
-              Comparativa real entre un crédito bancario indexado y nuestro sistema de ahorro previo mutuo entre pares.
+              Comparativa real entre un crédito bancario indexado y nuestro esquema de fideicomiso inmobiliario al costo (Arts. 1666–1707 CCCN).
             </p>
           </div>
 
@@ -388,10 +388,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section id="como-funciona" className="mb-16 scroll-mt-24">
         <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-            ¿Cómo Funciona el Círculo de Ahorro Mutuo?
+            ¿Cómo Funciona el Fideicomiso al Costo?
           </h2>
           <p className="text-xs sm:text-sm text-slate-400">
-            Un esquema colaborativo transparente donde cada cuota se convierte inmediatamente en metros cuadrados.
+            Un contrato fiduciario transparente (Arts. 1666–1707 CCCN) donde cada aporte se afecta directamente a la construcción de tu unidad.
           </p>
         </div>
 
@@ -400,7 +400,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold">
               1
             </div>
-            <h3 className="text-lg font-bold text-white">Suscríbete a un Círculo</h3>
+            <h3 className="text-lg font-bold text-white">Adhesión al Fideicomiso</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
               Elige el proyecto activo, define tu anticipo y abona tu cuota pura mensual al costo de construcción.
             </p>

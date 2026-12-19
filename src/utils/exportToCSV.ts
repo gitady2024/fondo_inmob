@@ -13,7 +13,7 @@ export const exportarCuadroMarchaCSV = (
 
   // Cabecera institucional
   const rows: string[][] = [
-    ['FONDO INMOBILIARIO DE AHORRO PREVIO MUTUO - CUADRO DE MARCHA OFICIAL'],
+    ['FIDEICOMISO INMOBILIARIO AL COSTO (ARTS. 1666–1707 CCCN) - CUADRO DE MARCHA OFICIAL'],
     [`Plan / Fondo: ${nombreFondo}`],
     [`Titular: Socio D${socio.socioId}`],
     [`Valor Inmueble Base: ${params.costoDepto}`, `Cuotas Totales: ${params.cantidadCuotas}`, `Anticipo Mes 0: ${socio.anticipoMes0}`],

@@ -32,7 +32,7 @@ export const exportarFichaSocioPDF = (
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('FONDO INMOBILIARIO DE AHORRO PREVIO MUTUO', 14, 15);
+  doc.text('FIDEICOMISO INMOBILIARIO AL COSTO (ARTS. 1666–1707 CCCN)', 14, 15);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -154,7 +154,7 @@ export const exportarFichaSocioPDF = (
       doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
       doc.text(
-        `Fondo Inmobiliario de Ahorro Previo Mutuo - Documento Válido como Estado de Cuenta - Página ${doc.getNumberOfPages()}`,
+        `Fideicomiso Inmobiliario al Costo (Arts. 1666–1707 CCCN) - Documento Válido como Estado de Cuenta - Página ${doc.getNumberOfPages()}`,
         14,
         290
       );
@@ -179,7 +179,7 @@ export const exportarFichaSocioExcel = (
   const fechaFin = formatFecha(fechaInicio, socio.mesesTotales);
 
   const headerInfo = [
-    ['FONDO INMOBILIARIO DE AHORRO PREVIO MUTUO'],
+    ['FIDEICOMISO INMOBILIARIO AL COSTO (ARTS. 1666–1707 CCCN)'],
     ['ESTADO DE CUENTA CORRIENTE Y SIMULACIÓN INDIVIDUAL'],
     ['Fecha de Emisión:', new Date().toLocaleDateString('es-AR')],
     ['Titular:', `Socio D${socio.socioId} (Depto ${socio.socioId})`],
@@ -263,7 +263,7 @@ export const exportarConsolidadoExcel = (
   adjudicacionFijada: Record<number, number>
 ) => {
   const headerInfo = [
-    ['FONDO INMOBILIARIO DE AHORRO PREVIO MUTUO'],
+    ['FIDEICOMISO INMOBILIARIO AL COSTO (ARTS. 1666–1707 CCCN)'],
     ['RESUMEN CONSOLIDADO DEL CÍRCULO INMOBILIARIO'],
     ['Fecha de Emisión:', new Date().toLocaleDateString('es-AR')],
     ['Cantidad de Socios/Unidades:', params.cantidadDeptos],
@@ -361,7 +361,7 @@ export const exportarConsolidadoPDF = (
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('FONDO INMOBILIARIO DE AHORRO PREVIO MUTUO', 14, 14);
+  doc.text('FIDEICOMISO INMOBILIARIO AL COSTO (ARTS. 1666–1707 CCCN)', 14, 14);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);

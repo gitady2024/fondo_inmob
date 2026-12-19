@@ -93,7 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
           <span className="hidden md:inline-flex text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full items-center gap-1">
-            <Sparkles className="w-3 h-3 text-indigo-400" /> Ahorro Mutuo
+            <Sparkles className="w-3 h-3 text-indigo-400" /> Fideicomiso CCCN
           </span>
         </div>
 

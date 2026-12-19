@@ -29,9 +29,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Compliance / Value Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold backdrop-blur-sm animate-fade-in shadow-inner">
           <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Fideicomisos al Costo & Círculos de Ahorro Mutuo</span>
+          <span>Fideicomiso Inmobiliario al Costo</span>
           <span className="text-slate-400 hidden sm:inline">•</span>
-          <span className="text-slate-400 hidden sm:inline">Marco Legal CCCN / IGJ</span>
+          <span className="text-slate-400 hidden sm:inline">Arts. 1666–1707 CCCN</span>
         </div>
 
         {/* H1 Main Title */}
@@ -41,7 +41,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
         {/* Subtitle */}
         <p className="text-base sm:text-lg md:text-xl text-slate-300 max-w-2xl mx-auto font-normal leading-relaxed">
-          Planificá, simulá y gestioná el flujo de capital de tu círculo inmobiliario en segundos. Motor financiero adaptado a la normativa argentina.
+          Planificá, simulá y gestioná el flujo de capital de tu fideicomiso inmobiliario en segundos. Motor financiero adaptado al CCCN argentino.
         </p>
 
         {/* Primary Call to Action Buttons */}

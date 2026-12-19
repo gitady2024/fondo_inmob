@@ -115,7 +115,7 @@ PROYECTO: "${input.fondoNombre.toUpperCase()}"
 COMPARECIENTES Y PARTES INTERVINIENTES:
 ================================================================================
 
-1. PARTE FIDUCIARIA / ADMINISTRADORA: Representada por la ADMINISTRACIÓN GENERAL DEL FONDO INMOBILIARIO ("LA FIDUCIARIA"), con domicilio constituido legal y fiscal en las oficinas centrales del fideicomiso, responsable de la custodia, asignación transparente y administración de los recursos del círculo de ahorro previo mutuo.
+1. PARTE FIDUCIARIA / ADMINISTRADORA: Representada por la ADMINISTRACIÓN GENERAL DEL FONDO INMOBILIARIO ("LA FIDUCIARIA"), con domicilio constituido legal y fiscal en las oficinas centrales del fideicomiso, responsable de la custodia, asignación transparente y administración de los recursos del fideicomiso inmobiliario al costo (Art. 1666 CCCN).
 
 2. PARTE BENEFICIARIA / SOCIO APORTANTE: ${titular}, identificado con ${dni}, con domicilio especial constituido a los efectos del presente contrato, titular de la posición contractual y derechos de adjudicación sobre la Unidad Funcional / Departamento ${input.socioId} ("EL SOCIO APORTANTE").
 
@@ -126,7 +126,7 @@ CLÁUSULAS CONTRACTUALES:
 ================================================================================
 
 CLÁUSULA PRIMERA: Marco Jurídico, Afectación y Naturaleza Fiduciaria
-Las partes celebran el presente Contrato Tripartito de Adhesión al Fideicomiso Inmobiliario de Ahorro Previo Mutuo, regulado expresamente bajo las disposiciones de los Artículos 1666 a 1700 y concordantes del Código Civil y Comercial de la Nación (CCCN). Los bienes, aportes dinerarios y el inmueble ubicado en ${ubicacion} constituyen un patrimonio de afectación separado, libre de acciones de acreedores particulares de los socios aportantes, de la administración fiduciaria o de los profesionales técnicos intervinientes.
+Las partes celebran el presente Contrato Tripartito de Adhesión al Fideicomiso Inmobiliario al Costo, regulado expresamente bajo las disposiciones de los Artículos 1666 a 1707 y concordantes del Código Civil y Comercial de la Nación (CCCN). Los bienes, aportes dinerarios y el inmueble ubicado en ${ubicacion} constituyen un patrimonio de afectación separado (Arts. 1685 y 1686 CCCN), libre de acciones de acreedores particulares de los socios aportantes, de la administración fiduciaria o de los profesionales técnicos intervinientes.
 
 CLÁUSULA SEGUNDA: Objeto Contractual y Asignación de Unidad
 El objeto del presente contrato es la adquisición del terreno, tramitación integral de permisos públicos, construcción material y adjudicación definitiva en Propiedad Horizontal (PH) de la Unidad Funcional / Departamento número ${input.socioId}, conforme a las especificaciones técnicas, planos de arquitectura convalidada y memoria descriptiva del proyecto denominado "${input.fondoNombre}".
@@ -192,7 +192,7 @@ export const obtenerTextoContrato = (input: ContratoDatosInput): {
   return {
     titulo: `CONTRATO TRIPARTITO DE ADHESIÓN FIDUCIARIA, DESARROLLO INMOBILIARIO Y DIRECCIÓN TÉCNICA - PROYECTO "${input.fondoNombre.toUpperCase()}"`,
     partes: {
-      admin: `PARTE FIDUCIARIA / ADMINISTRADORA: Representada por la ADMINISTRACIÓN GENERAL DEL FONDO INMOBILIARIO ("LA FIDUCIARIA"), con domicilio constituido legal y fiscal en las oficinas centrales del fideicomiso, responsable de la custodia, asignación transparente y administración de los recursos del círculo de ahorro previo mutuo.`,
+      admin: `PARTE FIDUCIARIA / ADMINISTRADORA: Representada por la ADMINISTRACIÓN GENERAL DEL FONDO INMOBILIARIO ("LA FIDUCIARIA"), con domicilio constituido legal y fiscal en las oficinas centrales del fideicomiso, responsable de la custodia, asignación transparente y administración de los recursos del fideicomiso inmobiliario al costo (Art. 1666 CCCN).`,
       socio: `PARTE BENEFICIARIA / SOCIO APORTANTE: ${titular}, identificado con ${dni}, con domicilio especial constituido a los efectos del presente contrato, titular de la posición contractual y derechos de adjudicación sobre la Unidad Funcional / Departamento ${input.socioId} ("EL SOCIO APORTANTE").`,
       tecnico: `PARTE TÉCNICA Y DIRECCIÓN DE OBRA: Integrada colegiadamente por la DIRECCIÓN TÉCNICA DE OBRA a cargo de ${director}, el CÁLCULO Y PROYECTO ESTRUCTURAL a cargo de ${calculista}, y la EJECUCIÓN CONSTRUCTIVA a cargo de ${constructora}, con legajo municipal registrado bajo expediente ${permiso} ("EL EQUIPO TÉCNICO RESPONSABLE").`
     },
@@ -200,7 +200,7 @@ export const obtenerTextoContrato = (input: ContratoDatosInput): {
       {
         numero: 'PRIMERA',
         titulo: 'Marco Jurídico, Afectación y Naturaleza Fiduciaria',
-        contenido: `Las partes celebran el presente Contrato Tripartito de Adhesión al Fideicomiso Inmobiliario de Ahorro Previo Mutuo, regulado expresamente bajo las disposiciones de los Artículos 1666 a 1700 y concordantes del Código Civil y Comercial de la Nación (CCCN). Los bienes, aportes dinerarios y el inmueble ubicado en ${ubicacion} constituyen un patrimonio de afectación separado, libre de acciones de acreedores particulares de los socios aportantes, de la administración fiduciaria o de los profesionales técnicos intervinientes.`
+        contenido: `Las partes celebran el presente Contrato Tripartito de Adhesión al Fideicomiso Inmobiliario al Costo, regulado expresamente bajo las disposiciones de los Artículos 1666 a 1707 y concordantes del Código Civil y Comercial de la Nación (CCCN). Los bienes, aportes dinerarios y el inmueble ubicado en ${ubicacion} constituyen un patrimonio de afectación separado (Arts. 1685 y 1686 CCCN), libre de acciones de acreedores particulares de los socios aportantes, de la administración fiduciaria o de los profesionales técnicos intervinientes.`
       },
       {
         numero: 'SEGUNDA',
@@ -271,7 +271,7 @@ export const descargarContratoPDF = (input: ContratoDatosInput) => {
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.text('FONDO INMOBILIARIO DE AHORRO PREVIO MUTUO', margin, 11);
+    doc.text('FIDEICOMISO INMOBILIARIO AL COSTO • ARTS. 1666–1707 CCCN', margin, 11);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);

@@ -28,7 +28,7 @@ export const exportarReporteEjecutivoPDF = async (
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
-  doc.text('FONDO INMOBILIARIO DE AHORRO PREVIO MUTUO', 14, 14);
+  doc.text('FIDEICOMISO INMOBILIARIO AL COSTO (ARTS. 1666–1707 CCCN)', 14, 14);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);

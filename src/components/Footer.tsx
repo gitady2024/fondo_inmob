@@ -28,7 +28,7 @@ export const Footer: React.FC<FooterProps> = ({
               <span className="text-sm font-bold text-white tracking-tight leading-none">Inverfondo</span>
               <span className="text-[10px] text-slate-400 leading-tight mt-0.5">Inversión Fiduciaria Inmobiliaria</span>
             </div>
-            <span className="text-xs text-indigo-400 font-mono hidden sm:inline ml-2">• v1.4 • Círculos de Ahorro Mutuo</span>
+            <span className="text-xs text-indigo-400 font-mono hidden sm:inline ml-2">• v1.4 • Fideicomiso al Costo (Arts. 1666–1707 CCCN)</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -71,9 +71,12 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Legal Disclaimer Box */}
-        <div className="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 sm:p-5">
+        <div className="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-2">
+          <p className="text-xs text-slate-300 leading-relaxed text-justify sm:text-left">
+            <strong className="text-white font-semibold">Encuadre Jurídico Específico (CCCN):</strong> Cada proyecto se estructura como un <strong className="text-indigo-300">Contrato de Fideicomiso Inmobiliario al Costo</strong> conforme a los <strong>Arts. 1666 a 1707 del Código Civil y Comercial de la Nación</strong>. Los aportes dinerarios y el inmueble integran un <strong>patrimonio de afectación separado e inembargable</strong> (Arts. 1685 y 1686 CCCN), administrado por el fiduciario con obligación legal de rendición de cuentas (Art. 1675 CCCN). El socio puede transferir su participación mediante <strong>Cesión de Posición Contractual</strong> (Art. 1614 CCCN).
+          </p>
           <p className="text-xs text-slate-400 leading-relaxed text-justify sm:text-left">
-            <strong className="text-slate-300 font-semibold">Disclaimer:</strong> Esta simulación es de carácter estrictamente orientativo y no constituye una oferta vinculante ni un contrato. Los cálculos de cuota pura, ajustes y posesión son estimaciones basadas en los parámetros ingresados. El funcionamiento definitivo del fondo está sujeto a los contratos de fiducia/mutuo y a la normativa de la IGJ, CNV y/o BCRA correspondiente.
+            <strong className="text-slate-300 font-semibold">Disclaimer:</strong> Esta simulación es de carácter estrictamente orientativo y no constituye una oferta vinculante ni oferta pública de valores negociables. Inverfondo no opera sistemas de ahorro previo para fines determinados ni intermediación financiera. El funcionamiento definitivo de cada desarrollo queda sujeto a la suscripción de su contrato particular de fideicomiso inmobiliario.
           </p>
         </div>
 

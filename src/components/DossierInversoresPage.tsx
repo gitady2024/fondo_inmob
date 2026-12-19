@@ -40,7 +40,7 @@ interface DossierInversoresPageProps {
 const SECCIONES_INDICE = [
   { id: 'dossier-sec-1', num: '01', label: 'Portada Ejecutiva' },
   { id: 'dossier-sec-2', num: '02', label: 'Inverfondo vs. UVA' },
-  { id: 'dossier-sec-3', num: '03', label: 'Círculo Mutuo' },
+  { id: 'dossier-sec-3', num: '03', label: 'Fideicomiso al Costo' },
   { id: 'dossier-sec-4', num: '04', label: 'Condiciones (6)' },
   { id: 'dossier-sec-5', num: '05', label: 'Seguridad Jurídica' },
   { id: 'dossier-sec-6', num: '06', label: 'Portal Auditable' },
@@ -304,7 +304,7 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
                 ¿Por qué el Fideicomiso al Costo vence al Crédito UVA?
               </h2>
               <p className="text-xs sm:text-sm text-slate-400">
-                Comparativa real entre un crédito bancario indexado y nuestro sistema de ahorro previo mutuo entre pares.
+                Comparativa real entre un crédito bancario indexado y nuestro esquema de fideicomiso inmobiliario al costo (Arts. 1666–1707 CCCN).
               </p>
             </div>
 
@@ -361,7 +361,7 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
           </section>
 
           {/* ============================================================== */}
-          {/* SECCIÓN 3: CÓMO FUNCIONA EL CÍRCULO DE AHORRO MUTUO (3 PASOS)  */}
+          {/* SECCIÓN 3: CÓMO FUNCIONA EL FIDEICOMISO AL COSTO (3 PASOS)     */}
           {/* ============================================================== */}
           <section
             id="dossier-sec-3"
@@ -369,13 +369,13 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
           >
             <div className="space-y-1.5">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-400">
-                Sección 03 • Mecánica Operativa
+                Sección 03 • Mecánica Fiduciaria (Arts. 1666–1707 CCCN)
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Cómo Funciona el Círculo de Ahorro Mutuo
+                Cómo Funciona el Fideicomiso Inmobiliario al Costo
               </h2>
               <p className="text-xs sm:text-sm text-slate-400">
-                Un esquema colaborativo transparente donde cada cuota se convierte inmediatamente en metros cuadrados reales.
+                Un patrimonio de afectación separado (Art. 1685 CCCN) donde cada aporte se destina exclusivamente a la obra y adjudicación de tu unidad.
               </p>
             </div>
 
@@ -384,7 +384,7 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
                 <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-extrabold">
                   1
                 </div>
-                <h3 className="text-base font-bold text-white">Suscríbete a un Círculo</h3>
+                <h3 className="text-base font-bold text-white">Adhesión al Fideicomiso</h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   Elegís el proyecto activo, definís tu anticipo (desde USD 10.000 o integración prorrateada) y abonás tu cuota pura mensual al costo estricto de construcción.
                 </p>
