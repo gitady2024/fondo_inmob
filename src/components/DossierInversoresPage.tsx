@@ -337,7 +337,7 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
                   <tr>
                     <td className="py-3 px-4 font-semibold text-white">Adjudicación & Posesión</td>
                     <td className="py-3 px-4 text-emerald-300 bg-emerald-950/20">
-                      Por orden de cuota y sorteo/licitación
+                      Asignación directa de unidad según contrato
                     </td>
                     <td className="py-3 px-4 text-slate-400">Inmediata pero hipotecada a 20–30 años</td>
                   </tr>
@@ -396,7 +396,7 @@ export const DossierInversoresPage: React.FC<DossierInversoresPageProps> = ({
                 </div>
                 <h3 className="text-base font-bold text-white">Avance y Adjudicación</h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  La obra avanza con el aporte colectivo auditado. Las unidades se adjudican por orden preestablecido, anticipo o licitación anticipada dentro del fideicomiso.
+                  La obra avanza con el aporte colectivo auditado. Las unidades cuentan con asignación directa establecida en el contrato de fideicomiso.
                 </p>
               </div>
 

@@ -97,6 +97,9 @@ function generarConocimientoChatbot(rootDir = path.resolve(__dirname, '..')) {
     },
     capacidadesActivas: capacidades.filter((c) => c.activo),
     novedadesRecientes: [
+      'Encuadre comercial obligatorio: Fideicomiso Inmobiliario de Administración y Construcción al Costo (Arts. 1666 a 1707 CCyCN) con asignación directa de unidad. Prohibido usar ahorro previo, sorteo o licitación.',
+      'Liquidez y flexibilidad: cesión de participación con ganancia (con o sin posesión) pactando libremente el precio; venta o alquiler anticipado post-adjudicación; renta post-posesión para bajar cuotas restantes.',
+      'Confianza: Patrimonio Separado (Arts. 1685–1686 CCyCN), Fondo de Reserva de Liquidez y Asambleas presenciales o por videoconferencia.',
       'Dossier Ejecutivo para Inversores disponible en /dossier con 10 secciones, descarga en PDF y envío directo por Email y WhatsApp.',
       `Agendamiento de videollamadas de 15 minutos por Google Meet actualizado a ${googleMeetUrl}.`,
       `Enlace directo al texto oficial del Código Civil y Comercial (Art. 1666 CCCN) en InfoLEG: ${infolegUrl}.`,
