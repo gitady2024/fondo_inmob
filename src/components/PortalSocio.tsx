@@ -308,7 +308,7 @@ export const PortalSocio: React.FC<PortalSocioProps> = ({
             {
               fondoId: currentFondo.id,
               receiverRole: 'admin',
-              categoria: 'consulta',
+              categoria: 'consulta_general',
               asunto: `Solicitud de Admisión de Socio Pleno - ${res.usuario.nombre}`,
               contenido: `Estimada Administración Fiduciaria:\n\nEl usuario ${res.usuario.nombre} (${res.usuario.email}) ha completado los requisitos de admisión fiduciaria (Art. 1666 CCCN):\n- DNI: ${res.usuario.dni}\n- Domicilio: ${res.usuario.domicilio}\n- Garantía: ${res.usuario.garantiaTipo} (${res.usuario.garantiaDetalle || 'Declarada'})\n- Anticipo Fiduciario Informado: USD ${Number(res.usuario.pagoInicialMonto || 10000).toLocaleString('es-AR')}\n- Obra Solicitada: ${currentFondo.nombre}\n${formComprobante.trim() ? `- Comprobante / Ref: ${formComprobante.trim()}\n` : ''}\nSolicito verificación y asignación formal de unidad en el Padrón de Socios Oficial.`
             },

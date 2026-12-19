@@ -349,7 +349,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? padronMatch.nombreCompleto
         : userMatch?.nombre) || cuota.socio_nombre;
 
-    let comprobanteConSocio = comprobanteOverride;
+    let comprobanteConSocio:
+      | {
+          url?: string;
+          nombre?: string;
+          referencia?: string;
+          monto?: number;
+          nroCuota?: number;
+          socioId?: number;
+          socioNombre?: string;
+          socioEmail?: string;
+        }
+      | undefined = comprobanteOverride;
     if (comprobanteOverride?.url) {
       comprobanteConSocio = {
         ...comprobanteOverride,
@@ -367,7 +378,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     if (res.success) {
       apiNotificarCambioCuenta({
-        usuarioEmail: socioEmailReal || currentUser.email,
+        usuarioEmail: socioEmailReal || currentUser.email || '',
         usuarioNombre: socioNombreReal,
         usuarioRol: 'socio',
         destinatariosExtra: socioEmailReal ? [socioEmailReal] : [],

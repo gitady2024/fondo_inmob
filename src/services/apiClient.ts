@@ -7,8 +7,8 @@
 import type { UserProfile } from '../types/auth';
 import type { UsuarioCuenta } from './userService';
 import type { FondoGuardado } from './fondoService';
-import type { MensajeDirecto } from '../types/mensajes';
-import type { PreinscripcionFondo } from '../types/preinscripcion';
+import type { Mensaje as MensajeDirecto } from '../types/mensajes';
+import type { DatosPreinscripcion as PreinscripcionFondo } from '../types/preinscripcion';
 
 export const API_BASE_URL = typeof window !== 'undefined' ? (window.location.origin) : '';
 const TOKEN_KEY = 'inverfondo_jwt_token';
