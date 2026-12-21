@@ -1110,6 +1110,70 @@ export function getSocioEmailFromLocalStorage(socioId?: number): string {
   return '';
 }
 
+export async function apiGetParticipaciones(params: {
+  obraId: string;
+  unidadCodigo?: string;
+  socioId?: string;
+}): Promise<{
+  items: any[];
+  ocupacion: {
+    porcentajeOcupado: number;
+    porcentajeDisponible: number;
+    estadoUnidad: 'DISPONIBLE' | 'PARCIAL' | 'COMPLETA';
+    cantidadSocios: number;
+  } | null;
+} | null> {
+  try {
+    const qs = new URLSearchParams({ obraId: params.obraId });
+    if (params.unidadCodigo) qs.set('unidadCodigo', params.unidadCodigo);
+    if (params.socioId) qs.set('socioId', params.socioId);
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/participaciones?${qs.toString()}`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiCrearParticipacion(payload: {
+  obraId: string;
+  unidadCodigo: string;
+  socioId?: string;
+  socioNombre?: string;
+  socioEmail?: string;
+  porcentajeParticipacion: number;
+  condicionSalida: 'ADJUDICACION' | 'VENTA_FINAL' | 'RENTA_ALQUILER';
+  montoComprometidoUsd: number;
+  anticipoMes0Usd: number;
+  cuotaPuraMensualUsd: number;
+  gastosFiduciariosUsd: number;
+}): Promise<{
+  ok: boolean;
+  error?: string;
+  participacion?: any;
+  ocupacion?: {
+    porcentajeOcupado: number;
+    porcentajeDisponible: number;
+    estadoUnidad: 'DISPONIBLE' | 'PARCIAL' | 'COMPLETA';
+    cantidadSocios: number;
+  };
+}> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/participaciones`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: data?.error || `Error al reservar fracción (HTTP ${res.status}).` };
+    }
+    return data;
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Error de conexión al reservar la fracción.' };
+  }
+}
+
 export async function apiSendDossierEmail(payload: {
   email: string;
   nombre?: string;

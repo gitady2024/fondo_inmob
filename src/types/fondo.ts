@@ -119,6 +119,39 @@ export interface FotoAvance {
   fecha: string;
 }
 
+export type ModalidadUnidad = 'ENTERA' | 'FRACCIONADA';
+export type EstadoUnidad = 'DISPONIBLE' | 'PARCIAL' | 'COMPLETA';
+export type CondicionSalidaFraccion = 'ADJUDICACION' | 'VENTA_FINAL' | 'RENTA_ALQUILER';
+export type EstadoParticipacionSocio = 'ACTIVA' | 'EN_CESION' | 'CEDIDA';
+
+export interface UnidadObra {
+  id: string;
+  obraId: string;
+  codigo: string;
+  superficiePropiaM2: number;
+  modalidad: ModalidadUnidad;
+  porcentajeMinimo: number;
+  estado: EstadoUnidad;
+}
+
+export interface ParticipacionSocio {
+  id: string;
+  obraId: string;
+  unidadCodigo: string;
+  socioId: string;
+  socioNombre?: string;
+  socioEmail?: string;
+  porcentajeParticipacion: number;
+  condicionSalida: CondicionSalidaFraccion;
+  estado: EstadoParticipacionSocio;
+  montoComprometidoUsd: number;
+  anticipoMes0Usd: number;
+  cuotaPuraMensualUsd: number;
+  gastosFiduciariosUsd: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PartidaNegocio {
   id: string;
   concepto: string;
@@ -126,6 +159,11 @@ export interface PartidaNegocio {
   subcategoria: string;
   montoPresupuestado: number;
   montoRealEjecutado: number;
+  presupuestadoUsd?: number;
+  ejecutadoUsd?: number;
+  montoArsReferencia?: number;
+  tipoCambioRegistro?: number;
+  comprobanteUrl?: string;
   fecha?: string;
   notas?: string;
 }
@@ -133,9 +171,15 @@ export interface PartidaNegocio {
 export interface ValoresPartida {
   presupuestado: number;
   ejecutado: number;
+  presupuestadoUsd?: number;
+  ejecutadoUsd?: number;
+  montoArsReferencia?: number;
+  tipoCambioRegistro?: number;
+  comprobanteUrl?: string;
 }
 
 export interface DatosNegocioProyecto {
+  monedaBase?: 'USD';
   compraLote?: ValoresPartida;
   tasasMunicipales?: ValoresPartida;
   equipoTecnico?: ValoresPartida;

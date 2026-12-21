@@ -30,8 +30,15 @@ import {
 import {
   apiGetMandatosInmobiliarios,
   apiElegirUnidadPartner,
+  apiGetParticipaciones,
+  apiCrearParticipacion,
   type MandatoInmobiliario
 } from '../services/apiClient';
+import {
+  InvertiEnM2Card,
+  type ReservarFraccionPayload
+} from './InvertiEnM2Card';
+import { calcularResumenCostosProyectoUsd } from '../utils/calculoFiduciario';
 import type { UserProfile } from '../types/auth';
 
 interface ObraDetallePageProps {
@@ -69,11 +76,26 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
   const [mandatosProyecto, setMandatosProyecto] = useState<MandatoInmobiliario[]>([]);
   const [eligiendoMandatoId, setEligiendoMandatoId] = useState<string | null>(null);
   const [partnerFeedback, setPartnerFeedback] = useState<string | null>(null);
+  const [ocupacionUnidadM2, setOcupacionUnidadM2] = useState<number>(0);
+  const [reservandoM2, setReservandoM2] = useState<boolean>(false);
+  const [feedbackM2, setFeedbackM2] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     apiGetMandatosInmobiliarios({ fondoId: obra.id }).then((res) => {
       if (res) setMandatosProyecto(res);
     });
+  }, [obra.id]);
+
+  useEffect(() => {
+    let mounted = true;
+    setFeedbackM2(null);
+    apiGetParticipaciones({ obraId: obra.id, unidadCodigo: 'D1' }).then((res) => {
+      if (!mounted || !res) return;
+      setOcupacionUnidadM2(Number(res.ocupacion?.porcentajeOcupado) || 0);
+    });
+    return () => {
+      mounted = false;
+    };
   }, [obra.id]);
 
   const mandatosElegidosPorPartner = useMemo(
@@ -154,6 +176,71 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
         : DATOS_TECNICOS_DEFAULT.profesionales
     };
   }, [obra.datosTecnicos]);
+
+  const resumenCostosM2 = useMemo(() => {
+    const supTotal =
+      Number(datosTec.superficieTotalM2) > 0
+        ? Number(datosTec.superficieTotalM2)
+        : cantidadDeptos * 65;
+    const supPropia = supTotal / Math.max(1, cantidadDeptos);
+    const gastosFiduciariosUnidadUsd =
+      costoDeptoBase * (((gastosConfig.comisionGestion || 0) + (gastosConfig.comisionEscribania || 0)) / 100) +
+      (gastosConfig.otrosGastos || 0);
+
+    return calcularResumenCostosProyectoUsd({
+      datosNegocio: obra.datosNegocio,
+      costoDeptoFallbackUsd: costoDeptoBase,
+      cantidadDeptos,
+      superficieTotalM2: supTotal,
+      superficiePropiaM2: supPropia,
+      plazoCuotas: cantidadCuotasBase,
+      anticipoPorcentaje: 20,
+      gastosFiduciariosUnidadUsd
+    });
+  }, [
+    obra.datosNegocio,
+    datosTec.superficieTotalM2,
+    costoDeptoBase,
+    cantidadDeptos,
+    cantidadCuotasBase,
+    gastosConfig.comisionGestion,
+    gastosConfig.comisionEscribania,
+    gastosConfig.otrosGastos
+  ]);
+
+  const handleReservarFraccion = async (payload: ReservarFraccionPayload) => {
+    setReservandoM2(true);
+    setFeedbackM2(null);
+    const socioId = currentUser?.id || 'visitante-web';
+    const socioNombre = currentUser?.nombre || 'Inversor Web';
+    const socioEmail = currentUser?.email;
+    const res = await apiCrearParticipacion({
+      obraId: obra.id,
+      unidadCodigo: payload.unidadCodigo,
+      socioId,
+      socioNombre,
+      socioEmail,
+      porcentajeParticipacion: payload.porcentaje,
+      condicionSalida: payload.condicionSalida,
+      montoComprometidoUsd: payload.calculo.costoFraccionUsd,
+      anticipoMes0Usd: payload.calculo.anticipoMes0Usd,
+      cuotaPuraMensualUsd: payload.calculo.cuotaPuraMensualUsd,
+      gastosFiduciariosUsd: payload.calculo.gastosFiduciariosFraccionUsd
+    });
+    setReservandoM2(false);
+    if (res.ok && res.ocupacion) {
+      setOcupacionUnidadM2(Number(res.ocupacion.porcentajeOcupado) || 0);
+      setFeedbackM2({
+        type: 'success',
+        text: `Reserva registrada (${payload.porcentaje}% en Unidad ${payload.unidadCodigo}). Disponible restante: ${res.ocupacion.porcentajeDisponible}%.`
+      });
+    } else {
+      setFeedbackM2({
+        type: 'error',
+        text: res.error || 'No se pudo registrar la reserva en el servidor. Intentá nuevamente.'
+      });
+    }
+  };
 
   // Fotos de obra
   const fotosDeLaObra: FotoAvance[] = (obra.fotos && obra.fotos.length > 0)
@@ -598,6 +685,16 @@ export const ObraDetallePage: React.FC<ObraDetallePageProps> = ({
                 <span className="text-[11px] text-slate-400 block">{cantidadDeptos} unidades fijadas</span>
               </div>
             </div>
+
+            {/* 1.2. Módulo "Invertí en m² — Participación Fraccionada" (sincronizado con P&L en USD) */}
+            <InvertiEnM2Card
+              unidadCodigo="D1"
+              resumenCostos={resumenCostosM2}
+              porcentajeOcupado={ocupacionUnidadM2}
+              onReservarFraccion={handleReservarFraccion}
+              reservando={reservandoM2}
+              feedback={feedbackM2}
+            />
 
             {/* 1.5. Sección de Unidades para Partner Inmobiliaria (visible para Partner, Admin o si hay mandatos activos) */}
             {(currentUser?.role === 'inmobiliaria' || isAdmin || mandatosProyecto.length > 0) && (
