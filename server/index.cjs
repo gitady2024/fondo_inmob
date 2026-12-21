@@ -41,6 +41,11 @@ const {
 } = require('./inmobiliariaEngine.cjs');
 const { notificarCambioCuenta, enviarDossierPorEmail } = require('./notificacionesEngine.cjs');
 const { generarConocimientoChatbot, writeKnowledgeFile } = require('../scripts/syncChatbotKnowledge.cjs');
+const {
+  calcularOcupacionUnidad,
+  listarParticipaciones,
+  crearParticipacion
+} = require('./participacionesEngine.cjs');
 
 // Cargar variables de entorno desde .env o .env.local si existen (para SMTP_USER / SMTP_PASS)
 for (const envName of ['.env', '.env.local']) {
@@ -1092,6 +1097,28 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/notificaciones/historial' && method === 'GET') {
       return sendJson(res, 200, DB.historialNotificaciones || []);
+    }
+
+    // -----------------------------------------------------------------------
+    // PARTICIPACIONES FRACCIONADAS ("INVERTÍ EN m²")
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/participaciones' && method === 'GET') {
+      const obraId = url.searchParams.get('obraId') || undefined;
+      const unidadCodigo = url.searchParams.get('unidadCodigo') || undefined;
+      const socioId = url.searchParams.get('socioId') || undefined;
+      const items = listarParticipaciones(DB, { obraId, unidadCodigo, socioId });
+      const ocupacion =
+        obraId && unidadCodigo ? calcularOcupacionUnidad(DB, obraId, unidadCodigo) : null;
+      return sendJson(res, 200, { items, ocupacion });
+    }
+
+    if (pathname === '/api/participaciones' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      const resultado = crearParticipacion(DB, body);
+      if (resultado.ok) {
+        saveDatabaseAtomic(DB);
+      }
+      return sendJson(res, resultado.statusCode || (resultado.ok ? 201 : 400), resultado);
     }
 
     // -----------------------------------------------------------------------
